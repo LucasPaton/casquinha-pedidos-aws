@@ -15,3 +15,4 @@ build/
 *.tfvars
 !*.tfvars.example
 crash.log
+infra/backend.hcl
