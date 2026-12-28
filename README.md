@@ -152,7 +152,8 @@ de gasto real, e a cozinha consome a fila com no máximo 2 execuções em parale
 
 ## Deploy na AWS
 
-> Ainda não executado. O workflow de deploy está pronto, mas só roda manualmente.
+> **No ar:** [https://x9h9vm0r82.execute-api.us-east-1.amazonaws.com/docs](https://x9h9vm0r82.execute-api.us-east-1.amazonaws.com/docs) (OpenAPI) · [https://x9h9vm0r82.execute-api.us-east-1.amazonaws.com/cardapio](https://x9h9vm0r82.execute-api.us-east-1.amazonaws.com/cardapio) (rota pública).
+> O primeiro apply rodou pelo AWS CloudShell; os próximos vão pelo workflow `Deploy` (OIDC).
 
 1. Criar um usuário IAM (não usar o root) e, uma vez, o bucket do estado do Terraform.
 2. `./scripts/empacotar.sh` monta o pacote das Lambdas para arm64.
@@ -182,7 +183,7 @@ de gasto real, e a cozinha consome a fila com no máximo 2 execuções em parale
 
 ## Próximos passos
 
-- Fazer o deploy real, publicar o link da demo e um teste de ponta a ponta contra o ambiente na AWS.
+- Teste de ponta a ponta contra o ambiente na AWS, com usuário de teste no Cognito.
 - Ligar o workflow de deploy no push da `main` e `terraform plan` comentado nos PRs.
 - Página estática simples com o cardápio.
 - Listagem dos pedidos do cliente (índice secundário no DynamoDB).
