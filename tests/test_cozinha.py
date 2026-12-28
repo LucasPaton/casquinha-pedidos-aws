@@ -1,4 +1,4 @@
-"""Lambda da cozinha: preparo, entregas repetidas, falha parcial em lote e DLQ."""
+"""Lambda da cozinha: comprovante, entregas repetidas, falha parcial em lote e DLQ."""
 
 import json
 
@@ -7,41 +7,46 @@ import boto3
 from app import cozinha, dados
 from tests.conftest import contexto_lambda, evento_sqs, mensagens
 
+PEDIDO = {
+    "itens": [("camarao-alho", 1), ("suco-caju", 2)],
+    "tipo": "entrega",
+    "nome": "Marina",
+    "endereco": "Av. Dante Michelini, 500, Jardim Camburi",
+    "observacao": None,
+    "cupom": "BEMVINDO10",
+}
+
 
 def pedido_recebido(sub="ana", chave="chave-0001"):
-    pedido, _ = dados.criar_pedido(sub, [("camarao-alho", 1), ("suco-caju", 2)], chave)
+    pedido, _ = dados.criar_pedido(sub, PEDIDO, chave)
     return pedido["id"]
 
 
-def test_prepara_ate_pronto_e_grava_comprovante(aws):
+def test_gera_comprovante_com_desconto_e_taxa(aws):
     pedido_id = pedido_recebido()
-    assert cozinha.preparar(pedido_id) == "pronto"
+    assert cozinha.processar(pedido_id) == "comprovante"
 
     pedido = dados.obter_pedido(pedido_id)
-    assert pedido["status"] == "PRONTO"
+    assert pedido["status"] == "RECEBIDO"  # quem avança o status é a equipe, no painel
     html = boto3.client("s3").get_object(Bucket=dados.config.BUCKET, Key=pedido["comprovante"])
     texto = html["Body"].read().decode()
     assert "Camarão no alho e óleo" in texto
-    assert "R$ 74,70" in texto  # 54,90 + 2 x 9,90
+    assert "Cupom BEMVINDO10" in texto and "- R$ 7,47" in texto  # 10% de 74,70
+    assert "Taxa de entrega" in texto
+    assert "R$ 75,23" in texto  # 74,70 - 7,47 + 8,00
 
 
 def test_entrega_repetida_e_ignorada(aws):
     pedido_id = pedido_recebido()
-    cozinha.preparar(pedido_id)
-    assert cozinha.preparar(pedido_id) == "ignorado"
+    cozinha.processar(pedido_id)
+    assert cozinha.processar(pedido_id) == "ignorado"
 
 
-def test_retoma_pedido_que_parou_em_preparo(aws):
-    pedido_id = pedido_recebido()
-    dados.mudar_status(pedido_id, dados.EM_PREPARO)
-    assert cozinha.preparar(pedido_id) == "pronto"
-
-
-def test_pedido_cancelado_nao_e_preparado(aws):
+def test_pedido_cancelado_nao_gera_comprovante(aws):
     pedido_id = pedido_recebido()
     dados.mudar_status(pedido_id, dados.CANCELADO)
-    assert cozinha.preparar(pedido_id) == "ignorado"
-    assert dados.obter_pedido(pedido_id)["status"] == "CANCELADO"
+    assert cozinha.processar(pedido_id) == "ignorado"
+    assert "comprovante" not in dados.obter_pedido(pedido_id)
 
 
 def test_falha_parcial_devolve_so_a_mensagem_ruim(aws):
@@ -57,7 +62,7 @@ def test_falha_parcial_devolve_so_a_mensagem_ruim(aws):
     assert resposta == {
         "batchItemFailures": [{"itemIdentifier": "m-sumiu"}, {"itemIdentifier": "m-torto"}]
     }
-    assert dados.obter_pedido(bom)["status"] == "PRONTO"
+    assert "comprovante" in dados.obter_pedido(bom)
 
 
 def test_mensagem_que_falha_3_vezes_vai_para_a_dlq(aws):
@@ -77,9 +82,13 @@ def test_mensagem_que_falha_3_vezes_vai_para_a_dlq(aws):
 def test_comprovante_escapa_html():
     pedido = {
         "id": "abc12345",
-        "criado_em": "2026-12-28T12:00:00+00:00",
+        "criado_em": "2026-12-28T12:00:00-03:00",
         "total_centavos": 100,
+        "nome": "<b>x</b>",
+        "tipo": "entrega",
+        "endereco": "<img src=x onerror=alert(1)>",
         "itens": [{"nome": "<script>x</script>", "quantidade": 1, "preco_centavos": 100}],
     }
     html = cozinha.gerar_comprovante(pedido)
     assert "<script>" not in html and "&lt;script&gt;" in html
+    assert "<img" not in html and "<b>x" not in html

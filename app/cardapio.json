@@ -1,8 +1,33 @@
 [
-  {"id": "casquinha-siri", "nome": "Casquinha de siri", "descricao": "Gratinada, com farofa da casa", "preco_centavos": 2490},
-  {"id": "bolinho-bacalhau", "nome": "Bolinho de bacalhau (6 un.)", "descricao": "Crocante por fora, cremoso por dentro", "preco_centavos": 2890},
-  {"id": "camarao-alho", "nome": "Camarão no alho e óleo", "descricao": "Porção para dois", "preco_centavos": 5490},
-  {"id": "isca-peixe", "nome": "Isca de peixe", "descricao": "Com molho tártaro", "preco_centavos": 3990},
-  {"id": "moqueca-individual", "nome": "Moqueca individual", "descricao": "Peixe, leite de coco e dendê, com arroz", "preco_centavos": 4790},
-  {"id": "suco-caju", "nome": "Suco de caju", "descricao": "500 ml", "preco_centavos": 990}
+  {"id": "casquinha-siri", "categoria": "entradas", "nome": "Casquinha de siri", "descricao": "Siri desfiado refogado no tempero capixaba, servido na casca e gratinado com farofa da casa.", "preco_centavos": 2490, "tags": ["sem_gluten"]},
+  {"id": "bolinho-bacalhau", "categoria": "entradas", "nome": "Bolinho de bacalhau (6 un.)", "descricao": "Crocante por fora, cremoso por dentro, com bastante bacalhau desfiado e salsinha.", "preco_centavos": 2890, "tags": []},
+  {"id": "pastel-camarao", "categoria": "entradas", "nome": "Pastel de camarão (4 un.)", "descricao": "Massa fininha e sequinha, recheio de camarão com requeijão cremoso.", "preco_centavos": 2690, "tags": []},
+  {"id": "caldinho-sururu", "categoria": "entradas", "nome": "Caldinho de sururu", "descricao": "Sururu da Ilha das Caieiras, caldo encorpado com coentro e um toque de pimenta-de-cheiro.", "preco_centavos": 1890, "tags": ["picante", "sem_gluten"]},
+  {"id": "ostras-frescas", "categoria": "entradas", "nome": "Ostras frescas (6 un.)", "descricao": "Ostras de Anchieta abertas na hora, com limão e vinagrete.", "preco_centavos": 4290, "tags": ["sem_gluten"]},
+
+  {"id": "moqueca-peixe", "categoria": "moquecas", "nome": "Moqueca capixaba de badejo", "descricao": "Na panela de barro, com tomate, cebola, coentro, urucum e azeite. Acompanha arroz e pirão.", "preco_centavos": 13990, "tags": ["serve_2", "sem_gluten"]},
+  {"id": "moqueca-camarao", "categoria": "moquecas", "nome": "Moqueca de camarão", "descricao": "Camarões graúdos no caldo de tomate e urucum, finalizada no coentro. Com arroz e pirão.", "preco_centavos": 15990, "tags": ["serve_2", "sem_gluten"]},
+  {"id": "moqueca-mista", "categoria": "moquecas", "nome": "Moqueca mista", "descricao": "Badejo, camarão e siri na mesma panela de barro. A favorita da casa.", "preco_centavos": 16990, "tags": ["serve_2", "sem_gluten"]},
+  {"id": "moqueca-banana", "categoria": "moquecas", "nome": "Moqueca de banana-da-terra", "descricao": "Banana-da-terra madura, palmito e pimentões no caldo de urucum. Opção sem carne.", "preco_centavos": 8990, "tags": ["serve_2", "sem_gluten"]},
+  {"id": "moqueca-individual", "categoria": "moquecas", "nome": "Moqueca individual de peixe", "descricao": "A receita capixaba em porção para uma pessoa, com arroz e pirão.", "preco_centavos": 4790, "tags": ["sem_gluten"]},
+
+  {"id": "torta-capixaba", "categoria": "pratos", "nome": "Torta capixaba (fatia)", "descricao": "Bacalhau, siri, camarão, palmito e ostra, coberta com ovos batidos e azeitonas.", "preco_centavos": 5490, "tags": ["sem_gluten"]},
+  {"id": "peixe-grelhado", "categoria": "pratos", "nome": "Peixe grelhado com legumes", "descricao": "Filé do dia na chapa com azeite e ervas, legumes salteados e arroz de brócolis.", "preco_centavos": 5490, "tags": ["sem_gluten"]},
+  {"id": "camarao-moranga", "categoria": "pratos", "nome": "Camarão na moranga", "descricao": "Creme de camarão com requeijão servido dentro da moranga assada. Com arroz branco.", "preco_centavos": 12990, "tags": ["serve_2", "sem_gluten"]},
+  {"id": "risoto-mar", "categoria": "pratos", "nome": "Risoto de frutos do mar", "descricao": "Arroz arbóreo cremoso com camarão, lula e mexilhão, finalizado com limão-siciliano.", "preco_centavos": 6490, "tags": ["sem_gluten"]},
+
+  {"id": "camarao-alho", "categoria": "porcoes", "nome": "Camarão no alho e óleo", "descricao": "Camarão salteado no alho dourado com pimenta-dedo-de-moça.", "preco_centavos": 5490, "tags": ["serve_2", "picante", "sem_gluten"]},
+  {"id": "isca-peixe", "categoria": "porcoes", "nome": "Isca de peixe", "descricao": "Tiras de peixe empanadas e fritas na hora, com molho tártaro.", "preco_centavos": 3990, "tags": ["serve_2"]},
+  {"id": "lula-dore", "categoria": "porcoes", "nome": "Anéis de lula à dorê", "descricao": "Lula macia em massa leve e crocante, com limão e maionese de ervas.", "preco_centavos": 4490, "tags": ["serve_2"]},
+  {"id": "caranguejada", "categoria": "porcoes", "nome": "Caranguejada (4 un.)", "descricao": "Caranguejo-uçá cozido no caldo temperado, com martelinho e pirão. Tradição de Vitória.", "preco_centavos": 5990, "tags": ["serve_2", "sem_gluten"]},
+  {"id": "aipim-frito", "categoria": "porcoes", "nome": "Aipim frito", "descricao": "Aipim cozido e frito até ficar dourado, com sal grosso.", "preco_centavos": 2290, "tags": ["sem_gluten"]},
+
+  {"id": "cocada-forno", "categoria": "sobremesas", "nome": "Cocada de forno com sorvete", "descricao": "Cocada cremosa assada no tacho, com uma bola de sorvete de creme.", "preco_centavos": 1890, "tags": ["sem_gluten"]},
+  {"id": "pudim-leite", "categoria": "sobremesas", "nome": "Pudim de leite", "descricao": "Liso, sem furinhos, com calda de caramelo.", "preco_centavos": 1490, "tags": ["sem_gluten"]},
+  {"id": "banana-canela", "categoria": "sobremesas", "nome": "Banana caramelizada", "descricao": "Banana-prata na manteiga com açúcar e canela, com sorvete de creme.", "preco_centavos": 1690, "tags": ["sem_gluten"]},
+
+  {"id": "suco-caju", "categoria": "bebidas", "nome": "Suco de caju", "descricao": "Da fruta, 500 ml.", "preco_centavos": 990, "tags": ["sem_gluten"]},
+  {"id": "suco-maracuja", "categoria": "bebidas", "nome": "Suco de maracujá", "descricao": "Da fruta, 500 ml.", "preco_centavos": 990, "tags": ["sem_gluten"]},
+  {"id": "agua-coco", "categoria": "bebidas", "nome": "Água de coco", "descricao": "Gelada, 400 ml.", "preco_centavos": 790, "tags": ["sem_gluten"]},
+  {"id": "refrigerante", "categoria": "bebidas", "nome": "Refrigerante lata", "descricao": "350 ml.", "preco_centavos": 690, "tags": ["sem_gluten"]}
 ]

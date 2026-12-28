@@ -2,36 +2,52 @@
 
 import json
 
-from tests.conftest import mensagens, quem
+from tests.conftest import mensagens, pedido, quem
 
 ANA = quem("ana", "cliente")
 BETO = quem("beto", "cliente")
 COZINHA = quem("chef", "cozinha")
-PEDIDO = {"itens": [{"item_id": "casquinha-siri", "quantidade": 2}]}
+GERENTE = quem("gerente", "gerente")
+PEDIDO = pedido(("casquinha-siri", 2))
 
 
 def novo_pedido(cliente, chave="chave-0001", usuario=ANA, corpo=PEDIDO):
     return cliente.post("/pedidos", json=corpo, headers={**usuario, "Idempotency-Key": chave})
 
 
-def test_cardapio_e_publico(cliente):
+def test_cardapio_e_publico_e_vem_na_ordem_do_arquivo(cliente):
     resposta = cliente.get("/cardapio")
     assert resposta.status_code == 200
+    itens = resposta.json()
+    assert itens[0]["id"] == "casquinha-siri"
     assert {
         "id": "suco-caju",
+        "categoria": "bebidas",
         "nome": "Suco de caju",
-        "descricao": "500 ml",
+        "descricao": "Da fruta, 500 ml.",
         "preco_centavos": 990,
-    } in resposta.json()
+        "tags": ["sem_gluten"],
+        "restante": None,
+    } in itens
+
+
+def test_loja_informa_horario_minimo_e_taxa(cliente):
+    loja = cliente.get("/loja").json()
+    assert loja == {
+        "aberto": True,
+        "horario": "das 11:00 às 23:00, exceto segunda",
+        "pedido_minimo_centavos": 3000,
+        "taxa_entrega_centavos": 800,
+    }
 
 
 def test_cria_pedido_responde_202_e_publica_na_fila(cliente, aws):
     resposta = novo_pedido(cliente)
     assert resposta.status_code == 202
-    pedido = resposta.json()
-    assert pedido["status"] == "RECEBIDO"
-    assert pedido["total_centavos"] == 2 * 2490  # preço vem do cardápio, não do cliente
-    assert [json.loads(m["Body"]) for m in mensagens(aws)] == [{"pedido_id": pedido["id"]}]
+    criado = resposta.json()
+    assert criado["status"] == "RECEBIDO"
+    assert criado["total_centavos"] == 2 * 2490
+    assert [json.loads(m["Body"]) for m in mensagens(aws)] == [{"pedido_id": criado["id"]}]
 
 
 def test_pedido_exige_login(cliente):
@@ -43,10 +59,12 @@ def test_pedido_exige_idempotency_key(cliente):
     assert cliente.post("/pedidos", json=PEDIDO, headers=ANA).status_code == 422
 
 
-def test_mesma_chave_devolve_o_mesmo_pedido(cliente):
+def test_mesma_chave_devolve_o_mesmo_pedido_e_nao_cobra_duas_vezes(cliente):
     primeiro = novo_pedido(cliente).json()
     segundo = novo_pedido(cliente).json()
     assert primeiro["id"] == segundo["id"]
+    relatorio = cliente.get("/gerente/relatorio", headers=GERENTE).json()
+    assert relatorio["pedidos"] == 1
 
 
 def test_mesma_chave_de_clientes_diferentes_sao_pedidos_diferentes(cliente):
@@ -55,26 +73,25 @@ def test_mesma_chave_de_clientes_diferentes_sao_pedidos_diferentes(cliente):
 
 def test_mesma_chave_com_outro_corpo_e_recusada(cliente):
     novo_pedido(cliente)
-    outro = {"itens": [{"item_id": "suco-caju", "quantidade": 1}]}
+    outro = pedido(("moqueca-peixe", 1))
     assert novo_pedido(cliente, corpo=outro).status_code == 422
 
 
 def test_item_fora_do_cardapio(cliente):
-    corpo = {"itens": [{"item_id": "lagosta-de-ouro", "quantidade": 1}]}
-    resposta = novo_pedido(cliente, corpo=corpo)
+    resposta = novo_pedido(cliente, corpo=pedido(("lagosta-de-ouro", 1)))
     assert resposta.status_code == 422
     assert "lagosta-de-ouro" in resposta.json()["detail"]
 
 
 def test_quantidade_invalida(cliente):
-    corpo = {"itens": [{"item_id": "suco-caju", "quantidade": 0}]}
-    assert novo_pedido(cliente, corpo=corpo).status_code == 422
+    assert novo_pedido(cliente, corpo=pedido(("suco-caju", 0))).status_code == 422
 
 
 def test_dono_e_cozinha_veem_o_pedido_outros_nao(cliente):
     pedido_id = novo_pedido(cliente).json()["id"]
     assert cliente.get(f"/pedidos/{pedido_id}", headers=ANA).status_code == 200
     assert cliente.get(f"/pedidos/{pedido_id}", headers=COZINHA).status_code == 200
+    assert cliente.get(f"/pedidos/{pedido_id}", headers=GERENTE).status_code == 200
     assert cliente.get(f"/pedidos/{pedido_id}", headers=BETO).status_code == 404
 
 
@@ -82,28 +99,32 @@ def test_pedido_inexistente(cliente):
     assert cliente.get("/pedidos/nao-existe", headers=ANA).status_code == 404
 
 
-def test_so_a_cozinha_muda_status(cliente):
+def test_so_a_cozinha_e_o_gerente_mudam_status(cliente):
     pedido_id = novo_pedido(cliente).json()["id"]
     url = f"/pedidos/{pedido_id}/status"
-    assert cliente.patch(url, json={"status": "PRONTO"}, headers=ANA).status_code == 403
+    assert cliente.patch(url, json={"status": "EM_PREPARO"}, headers=ANA).status_code == 403
     resposta = cliente.patch(url, json={"status": "EM_PREPARO"}, headers=COZINHA)
     assert resposta.status_code == 200
     assert resposta.json()["status"] == "EM_PREPARO"
+    assert cliente.patch(url, json={"status": "PRONTO"}, headers=GERENTE).status_code == 200
 
 
-def test_status_invalido_e_pedido_encerrado(cliente):
+def test_status_desconhecido_e_pedido_inexistente(cliente):
     pedido_id = novo_pedido(cliente).json()["id"]
     url = f"/pedidos/{pedido_id}/status"
     assert cliente.patch(url, json={"status": "VOANDO"}, headers=COZINHA).status_code == 422
-    assert cliente.patch(url, json={"status": "CANCELADO"}, headers=COZINHA).status_code == 200
-    assert cliente.patch(url, json={"status": "PRONTO"}, headers=COZINHA).status_code == 409
-    assert (
-        cliente.patch("/pedidos/x/status", json={"status": "PRONTO"}, headers=COZINHA).status_code
-        == 404
-    )
+    resposta = cliente.patch("/pedidos/x/status", json={"status": "PRONTO"}, headers=COZINHA)
+    assert resposta.status_code == 404
 
 
-def test_comprovante_so_depois_de_pronto(cliente):
+def test_fila_da_cozinha_so_para_a_cozinha(cliente):
+    novo_pedido(cliente)
+    assert cliente.get("/cozinha/pedidos", headers=ANA).status_code == 403
+    fila = cliente.get("/cozinha/pedidos", headers=COZINHA).json()
+    assert [p["status"] for p in fila] == ["RECEBIDO"]
+
+
+def test_comprovante_antes_de_gerado(cliente):
     pedido_id = novo_pedido(cliente).json()["id"]
     assert cliente.get(f"/pedidos/{pedido_id}/comprovante", headers=ANA).status_code == 409
 

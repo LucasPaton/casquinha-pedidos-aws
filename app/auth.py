@@ -15,6 +15,7 @@ from fastapi import HTTPException, Request
 from app import config
 
 COZINHA = "cozinha"
+GERENTE = "gerente"
 
 
 @dataclass(frozen=True)
@@ -23,8 +24,13 @@ class Usuario:
     grupos: frozenset
 
     @property
+    def gerente(self):
+        return GERENTE in self.grupos
+
+    @property
     def cozinha(self):
-        return COZINHA in self.grupos
+        """O gerente também opera a cozinha."""
+        return COZINHA in self.grupos or self.gerente
 
 
 def ler_grupos(valor):
@@ -55,4 +61,11 @@ def somente_cozinha(request: Request) -> Usuario:
     usuario = usuario_atual(request)
     if not usuario.cozinha:
         raise HTTPException(403, "Só a cozinha pode fazer isso.")
+    return usuario
+
+
+def somente_gerente(request: Request) -> Usuario:
+    usuario = usuario_atual(request)
+    if not usuario.gerente:
+        raise HTTPException(403, "Só o gerente pode fazer isso.")
     return usuario

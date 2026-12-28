@@ -2,8 +2,10 @@
 
 import json
 import os
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 # Antes de importar o app: nada de credencial real, nada de X-Ray, região fixa.
 os.environ.update(
@@ -26,10 +28,30 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from moto import mock_aws  # noqa: E402
 
-from app import dados  # noqa: E402
+from app import dados, regras  # noqa: E402
 from app.api import app  # noqa: E402
 
-CARDAPIO = json.loads((Path(__file__).parent.parent / "app" / "cardapio.json").read_text("utf-8"))
+RAIZ = Path(__file__).parent.parent
+CARDAPIO = json.loads((RAIZ / "app" / "cardapio.json").read_text("utf-8"))
+CUPONS = json.loads((RAIZ / "app" / "cupons.json").read_text("utf-8"))
+FUSO = ZoneInfo("America/Sao_Paulo")
+# Quarta-feira, meio-dia em Vitória: loja aberta.
+MEIO_DIA = datetime(2026, 12, 30, 12, 0, tzinfo=FUSO)
+
+
+@pytest.fixture(autouse=True)
+def relogio(monkeypatch):
+    """Relógio fixo em todos os testes. Use relogio.ajustar(datetime) para mudar."""
+
+    class Relogio:
+        momento = MEIO_DIA
+
+        def ajustar(self, momento):
+            self.momento = momento
+
+    r = Relogio()
+    monkeypatch.setattr(regras, "agora", lambda: r.momento)
+    return r
 
 
 @pytest.fixture
@@ -38,16 +60,7 @@ def aws():
         for funcao in (dados.tabela, dados.sqs, dados.s3):
             funcao.cache_clear()
         boto3.client("dynamodb").create_table(
-            TableName=os.environ["TABELA"],
-            KeySchema=[
-                {"AttributeName": "PK", "KeyType": "HASH"},
-                {"AttributeName": "SK", "KeyType": "RANGE"},
-            ],
-            AttributeDefinitions=[
-                {"AttributeName": "PK", "AttributeType": "S"},
-                {"AttributeName": "SK", "AttributeType": "S"},
-            ],
-            BillingMode="PAY_PER_REQUEST",
+            TableName=os.environ["TABELA"], **dados.ESQUEMA_TABELA
         )
         sqs = boto3.client("sqs")
         dlq = sqs.create_queue(QueueName="casquinha-pedidos-dlq")["QueueUrl"]
@@ -62,13 +75,27 @@ def aws():
             },
         )
         boto3.client("s3").create_bucket(Bucket=os.environ["BUCKET"])
-        dados.semear_cardapio(CARDAPIO)
+        dados.semear(CARDAPIO, CUPONS)
         yield SimpleNamespace(sqs=sqs, fila=os.environ["FILA_URL"], dlq=dlq)
 
 
 @pytest.fixture
 def cliente(aws):
     return TestClient(app)
+
+
+def pedido(*itens, tipo="retirada", cupom=None, endereco=None):
+    """Corpo de POST /pedidos. itens = ("item_id", quantidade), ..."""
+    corpo = {
+        "itens": [{"item_id": i, "quantidade": q} for i, q in itens],
+        "tipo": tipo,
+        "nome": "Marina",
+    }
+    if cupom:
+        corpo["cupom"] = cupom
+    if endereco:
+        corpo["endereco"] = endereco
+    return corpo
 
 
 def quem(sub, *grupos):
