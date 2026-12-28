@@ -1,7 +1,7 @@
 import { cabecalhos, type Config, type Sessao } from "./auth";
 import type { Item, Loja, Tipo } from "./carrinho";
 
-export type Status = "RECEBIDO" | "EM_PREPARO" | "PRONTO" | "ENTREGUE" | "CANCELADO";
+export type Status = "RECEBIDO" | "EM_PREPARO" | "PRONTO" | "SAIU_PARA_ENTREGA" | "ENTREGUE" | "CANCELADO";
 
 export type Pedido = {
   id: string;
@@ -12,6 +12,7 @@ export type Pedido = {
   status: Status;
   itens: { id: string; nome: string; quantidade: number; preco_centavos: number }[];
   cupom: string | null;
+  pagamento: { forma: "cartao" | "pix" | "dinheiro"; bandeira?: string; final?: string; troco_para_centavos?: number };
   subtotal_centavos: number;
   desconto_centavos: number;
   taxa_entrega_centavos: number;

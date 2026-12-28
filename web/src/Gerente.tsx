@@ -3,7 +3,7 @@ import type { Relatorio, Status } from "./api";
 import { reais, type Item } from "./carrinho";
 import { ROTULO_STATUS, useApp, useIntervalo } from "./comum";
 
-const STATUS: Status[] = ["RECEBIDO", "EM_PREPARO", "PRONTO", "ENTREGUE", "CANCELADO"];
+const STATUS: Status[] = ["RECEBIDO", "EM_PREPARO", "PRONTO", "SAIU_PARA_ENTREGA", "ENTREGUE", "CANCELADO"];
 
 export function Gerente() {
   const { api } = useApp();

@@ -176,12 +176,13 @@ main { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1rem 6rem; outline: no
 
 /* painéis da equipe */
 .painel-topo { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
-.colunas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; align-items: start; }
+.colunas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; align-items: start; }
 .coluna { background: #f1ece4; border-radius: var(--raio); padding: 0.9rem; min-height: 50vh; }
 .coluna h2 { font-size: 1.05rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 4px solid var(--mudo); padding-bottom: 0.5rem; }
 .coluna-recebido h2 { border-color: #0ea5e9; }
 .coluna-em_preparo h2 { border-color: var(--laranja); }
 .coluna-pronto h2 { border-color: #22c55e; }
+.coluna-saiu_para_entrega h2 { border-color: #8b5cf6; }
 .contagem { background: var(--mar); color: #fff; border-radius: 999px; padding: 0 0.6rem; font-size: 0.85rem; }
 .coluna > ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
 .comanda { background: var(--papel); border-radius: 12px; padding: 0.85rem; box-shadow: var(--sombra); }
@@ -198,13 +199,14 @@ main { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1rem 6rem; outline: no
 .numero strong { font-size: 1.6rem; }
 .duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
 .barras { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.55rem; }
-.barras li { display: grid; grid-template-columns: 7rem 1fr 2rem; gap: 0.6rem; align-items: center; }
+.barras li { display: grid; grid-template-columns: 9rem 1fr 2rem; gap: 0.6rem; align-items: center; }
 .barras strong { text-align: right; }
 .barra { height: 0.8rem; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
 .barra > span { display: block; height: 100%; border-radius: 999px; background: var(--mudo); }
 .barra-recebido { background: #0ea5e9 !important; }
 .barra-em_preparo { background: var(--laranja) !important; }
 .barra-pronto { background: #22c55e !important; }
+.barra-saiu_para_entrega { background: #8b5cf6 !important; }
 .barra-entregue { background: var(--mar-2) !important; }
 .barra-cancelado { background: #94a3b8 !important; }
 .tabela { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
@@ -248,3 +250,23 @@ main { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1rem 6rem; outline: no
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* vitrine dos ícones (página de desenvolvimento) */
+.vitrine ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.75rem; }
+.vitrine li { background: var(--papel); border-radius: var(--raio); box-shadow: var(--sombra); padding: 0.75rem; display: grid; justify-items: center; gap: 0.4rem; text-align: center; font-size: 0.82rem; }
+.comanda p { margin: 0.2rem 0; }
+.previsao { background: var(--areia); border-radius: 10px; padding: 0.5rem 0.8rem; margin: 0.75rem 0 0.25rem; }
+.linha-do-tempo:has(li:nth-child(5)) { grid-template-columns: repeat(5, 1fr); }
+.pagamento { min-width: 0; border: 0; padding: 0; margin: 0.25rem 0 0.75rem; }
+.pagamento legend { font-weight: 700; margin-bottom: 0.4rem; }
+.aviso.demo { background: #eef2ff; border-color: #a5b4fc; color: #312e81; font-size: 0.88rem; }
+.formas { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0; }
+.formas label { flex: 1 1 auto; display: flex; align-items: center; gap: 0.35rem; border: 1px solid var(--linha); border-radius: 10px; padding: 0.45rem 0.6rem; cursor: pointer; font-size: 0.88rem; }
+.formas label.ativa { border-color: var(--laranja-forte); background: var(--areia); }
+.dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.pix { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.pix p { margin: 0.2rem 0; }
+.qr { border: 1px solid var(--linha); border-radius: 8px; flex: none; }
+.perfil-topo { display: inline-flex; align-items: center; gap: 0.35rem; }
+.pagamento input { width: 100%; min-width: 0; box-sizing: border-box; }
+.formas label input { width: auto; }

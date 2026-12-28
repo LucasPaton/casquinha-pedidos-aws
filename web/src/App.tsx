@@ -6,6 +6,7 @@ import { Cardapio } from "./Cardapio";
 import { AppContexto, useApp, type Contexto } from "./comum";
 import { Cozinha } from "./Cozinha";
 import { Gerente } from "./Gerente";
+import { IconePerfil } from "./Icones";
 import { Mascote } from "./Ilustracoes";
 
 // Rotas por hash (#/cozinha): o site é estático no S3/CloudFront e não precisa de regra de reescrita.
@@ -47,6 +48,7 @@ export function App({ config, erroLogin }: { config: Config; erroLogin: string |
 
   const grupos = sessao?.grupos ?? [];
   const ehGerente = grupos.includes("gerente");
+  const papel = ehGerente ? "gerente" : grupos.includes("cozinha") ? "cozinha" : "cliente";
   return (
     <AppContexto.Provider value={contexto}>
       <a className="pular" href="#conteudo" onClick={(e) => { e.preventDefault(); document.getElementById("conteudo")?.focus(); }}>
@@ -64,8 +66,8 @@ export function App({ config, erroLogin }: { config: Config; erroLogin: string |
           )}
           {ehGerente && <a href="#/gerente" aria-current={caminho === "/gerente" ? "page" : undefined}>Gerência</a>}
           {sessao ? (
-            <button className="link" onClick={() => { sair(config); setSessao(null); location.hash = "/"; }}>
-              Sair <span className="quem">({sessao.nome})</span>
+            <button className="link perfil-topo" onClick={() => { sair(config); setSessao(null); location.hash = "/"; }}>
+              <IconePerfil grupo={papel} tamanho={26} /> Sair <span className="quem">({sessao.nome})</span>
             </button>
           ) : (
             <button className="link" onClick={() => contexto.entrar(caminho)}>Entrar</button>
@@ -117,6 +119,7 @@ function Entrar({ voltar, aoEntrar }: { voltar: string; aoEntrar: (s: ReturnType
                 ir(perfil.grupos[0] === "cliente" ? voltar : `/${perfil.grupos[0]}`);
               }}
             >
+              <IconePerfil grupo={perfil.grupos[0]} tamanho={48} />
               <strong>{papel}</strong>
               <span>{perfil.nome}</span>
               <small>{descricao}</small>

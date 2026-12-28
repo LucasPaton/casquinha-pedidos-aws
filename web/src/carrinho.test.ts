@@ -14,7 +14,13 @@ const item = (id: string, preco: number, restante: number | null = null): Item =
 const MOQUECA = item("moqueca-peixe", 13990);
 const SUCO = item("suco-caju", 990);
 const ULTIMAS = item("moqueca-mista", 16990, 2);
-const LOJA: Loja = { aberto: true, horario: "", pedido_minimo_centavos: 3000, taxa_entrega_centavos: 800 };
+const LOJA: Loja = {
+  aberto: true,
+  horario: "",
+  pedido_minimo_centavos: 3000,
+  taxa_entrega_centavos: 800,
+  previsao_minutos: { retirada: [20, 30], entrega: [40, 55] },
+};
 
 describe("reais", () => {
   it("formata centavos em reais", () => {

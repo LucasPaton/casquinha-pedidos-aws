@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { alterar, itensDoPedido, reais, resumo, type Carrinho, type Item, type Loja, type Tipo } from "./carrinho";
 import { codigoPedido, useApp } from "./comum";
-import { IconeCategoria, Mascote, Pimenta } from "./Ilustracoes";
+import { IconeCategoria, IconeItem, Pimenta } from "./Icones";
+import { Mascote } from "./Ilustracoes";
+import { Pagamento, type EstadoPagamento } from "./EtapaPagamento";
+import { CARTAO_TESTE, errosCartao, pagamentoDoPedido, reaisParaCentavos } from "./pagamento";
 
 const CATEGORIAS: [string, string][] = [
   ["entradas", "Entradas"],
@@ -102,7 +105,7 @@ function CartaoItem({ item, quantidade, mudar }: { item: Item; quantidade: numbe
   const esgotado = item.restante === 0;
   return (
     <li className={`item ${esgotado ? "esgotado" : ""}`}>
-      <div className="item-icone"><IconeCategoria categoria={item.categoria} /></div>
+      <div className="item-icone"><IconeItem id={item.id} categoria={item.categoria} /></div>
       <div className="item-texto">
         <h3>{item.nome}</h3>
         <p>{item.descricao}</p>
@@ -149,13 +152,22 @@ function Sacola({ cardapio, loja, carrinho, setCarrinho, fechar }: {
   const [endereco, setEndereco] = useState("");
   const [observacao, setObservacao] = useState("");
   const [cupom, setCupom] = useState("");
+  // Dados do cartão ficam só neste estado (memória da página): nunca vão para a API nem para o
+  // localStorage, e somem ao recarregar.
+  const [pag, setPag] = useState<EstadoPagamento>({ forma: "cartao", cartao: CARTAO_TESTE, troco: "", pixConfirmado: false });
+  const mudarPag = (parte: Partial<EstadoPagamento>) => setPag((p) => ({ ...p, ...parte }));
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
   const r = resumo(carrinho, cardapio, loja, tipo);
+  const pagamentoPendente =
+    pag.forma === "cartao" && errosCartao(pag.cartao).length > 0 ? "Confira os dados do cartão de teste."
+    : pag.forma === "pix" && !pag.pixConfirmado ? "Simule a confirmação do Pix para continuar."
+    : pag.forma === "dinheiro" && (reaisParaCentavos(pag.troco) ?? Infinity) < r.total ? `O troco precisa ser para ${reais(r.total)} ou mais.`
+    : "";
 
   const corpo = useMemo(
-    () => ({ itens: itensDoPedido(carrinho), tipo, nome: nome.trim(), endereco: tipo === "entrega" ? endereco.trim() : null, observacao: observacao.trim() || null, cupom: cupom.trim() || null }),
-    [carrinho, tipo, nome, endereco, observacao, cupom],
+    () => ({ itens: itensDoPedido(carrinho), tipo, nome: nome.trim(), endereco: tipo === "entrega" ? endereco.trim() : null, observacao: observacao.trim() || null, cupom: cupom.trim() || null, pagamento: pagamentoDoPedido(pag.forma, pag.cartao, reaisParaCentavos(pag.troco)) }),
+    [carrinho, tipo, nome, endereco, observacao, cupom, pag],
   );
   // Mesma chave enquanto o pedido não muda: clicar duas vezes ou repetir após erro de rede
   // não cria dois pedidos. Mudou o pedido, chave nova.
@@ -226,6 +238,8 @@ function Sacola({ cardapio, loja, carrinho, setCarrinho, fechar }: {
             <input maxLength={30} value={cupom} onChange={(e) => setCupom(e.target.value.toUpperCase())} placeholder="BEMVINDO10" />
           </label>
 
+          <Pagamento estado={pag} mudar={mudarPag} total={r.total} tipo={tipo} />
+
           <dl className="totais" aria-live="polite">
             <div><dt>Subtotal</dt><dd>{reais(r.subtotal)}</dd></div>
             {r.taxa > 0 && <div><dt>Entrega</dt><dd>{reais(r.taxa)}</dd></div>}
@@ -234,8 +248,9 @@ function Sacola({ cardapio, loja, carrinho, setCarrinho, fechar }: {
           </dl>
           {r.faltaParaMinimo > 0 && <p className="aviso">Faltam {reais(r.faltaParaMinimo)} para o pedido mínimo.</p>}
           {!loja.aberto && <p className="aviso">Estamos fechados agora. Funcionamos {loja.horario}.</p>}
+          {pagamentoPendente && <p className="aviso">{pagamentoPendente}</p>}
           {erro && <p className="aviso erro" role="alert">{erro}</p>}
-          <button className="botao largo" disabled={enviando || r.faltaParaMinimo > 0 || !loja.aberto}>
+          <button className="botao largo" disabled={enviando || r.faltaParaMinimo > 0 || !loja.aberto || !!pagamentoPendente}>
             {enviando ? "Enviando…" : !sessao ? "Entrar para pedir" : cupom ? "Fazer pedido" : `Fazer pedido · ${reais(r.total)}`}
           </button>
           <p className="mudo pequeno">O valor final é calculado pelo restaurante a partir do cardápio.</p>

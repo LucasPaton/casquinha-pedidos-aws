@@ -16,6 +16,7 @@ export type Loja = {
   horario: string;
   pedido_minimo_centavos: number;
   taxa_entrega_centavos: number;
+  previsao_minutos: Record<Tipo, [number, number]>;
 };
 
 export type Carrinho = Record<string, number>;

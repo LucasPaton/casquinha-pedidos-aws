@@ -1,14 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Pedido, Status } from "./api";
-import { reais } from "./carrinho";
-import { codigoPedido, hora, ROTULO_STATUS, useApp, useIntervalo } from "./comum";
+import { reais, type Loja } from "./carrinho";
+import { codigoPedido, descreverPagamento, hora, ROTULO_STATUS, useApp, useIntervalo } from "./comum";
 import { Mascote } from "./Ilustracoes";
 
-const ETAPAS: Status[] = ["RECEBIDO", "EM_PREPARO", "PRONTO", "ENTREGUE"];
+const ETAPAS: Record<"retirada" | "entrega", Status[]> = {
+  retirada: ["RECEBIDO", "EM_PREPARO", "PRONTO", "ENTREGUE"],
+  entrega: ["RECEBIDO", "EM_PREPARO", "PRONTO", "SAIU_PARA_ENTREGA", "ENTREGUE"],
+};
 const FRASES: Record<Status, string> = {
   RECEBIDO: "Recebemos seu pedido. A cozinha já foi avisada.",
   EM_PREPARO: "A panela de barro está no fogo.",
   PRONTO: "Pronto! Já pode retirar no balcão.",
+  SAIU_PARA_ENTREGA: "Saiu para entrega. O motoboy já está a caminho.",
   ENTREGUE: "Pedido entregue. Bom apetite!",
   CANCELADO: "Este pedido foi cancelado.",
 };
@@ -18,6 +22,8 @@ export function Acompanhar({ id }: { id: string }) {
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [erro, setErro] = useState("");
   const [acao, setAcao] = useState("");
+  const [loja, setLoja] = useState<Loja | null>(null);
+  useEffect(() => { api.loja().then(setLoja, () => {}); }, [api]);
   const encerrado = pedido?.status === "ENTREGUE" || pedido?.status === "CANCELADO";
 
   // Polling a cada 4 s até o pedido terminar.
@@ -37,8 +43,12 @@ export function Acompanhar({ id }: { id: string }) {
   if (erro && !pedido) return <p className="aviso erro" role="alert">{erro}</p>;
   if (!pedido) return <p className="carregando" aria-live="polite">Buscando seu pedido…</p>;
 
-  const atual = ETAPAS.indexOf(pedido.status);
-  const frase = pedido.status === "PRONTO" && pedido.tipo === "entrega" ? "Pronto! Saindo para entrega." : FRASES[pedido.status];
+  const etapas = ETAPAS[pedido.tipo];
+  const atual = etapas.indexOf(pedido.status);
+  const frase = pedido.status === "PRONTO" && pedido.tipo === "entrega" ? "Pronto! Separando para o motoboy." : FRASES[pedido.status];
+  // Previsão simples: horário do pedido + o tempo médio configurado na loja.
+  const previsao = loja?.previsao_minutos[pedido.tipo];
+  const somar = (min: number) => hora(new Date(new Date(pedido.criado_em).getTime() + min * 60000).toISOString());
 
   async function cancelar() {
     if (!confirm("Cancelar este pedido?")) return;
@@ -64,13 +74,19 @@ export function Acompanhar({ id }: { id: string }) {
           <p className="etiqueta cinza grande">Cancelado</p>
         ) : (
           <ol className="linha-do-tempo">
-            {ETAPAS.map((etapa, n) => (
+            {etapas.map((etapa, n) => (
               <li key={etapa} className={n < atual ? "feito" : n === atual ? "atual" : ""} aria-current={n === atual ? "step" : undefined}>
                 <span className="bolinha" aria-hidden="true">{n < atual ? "✓" : n + 1}</span>
                 {etapa === "ENTREGUE" && pedido.tipo === "retirada" ? "Retirado" : ROTULO_STATUS[etapa]}
               </li>
             ))}
           </ol>
+        )}
+        {!encerrado && previsao && (
+          <p className="previsao">
+            {pedido.tipo === "entrega" ? "Previsão de entrega" : "Previsão para retirar"}: entre <strong>{somar(previsao[0])}</strong> e{" "}
+            <strong>{somar(previsao[1])}</strong> <span className="mudo">({previsao[0]} a {previsao[1]} min)</span>
+          </p>
         )}
         {!encerrado && <p className="mudo pequeno">Esta página se atualiza sozinha.</p>}
       </div>
@@ -90,6 +106,7 @@ export function Acompanhar({ id }: { id: string }) {
         </dl>
         <p className="mudo">
           {pedido.tipo === "entrega" ? `Entrega em ${pedido.endereco}` : "Retirada no balcão"} · em nome de {pedido.nome}
+          <br />Pagamento: {descreverPagamento(pedido)} <span className="etiqueta cinza">demonstração</span>
           {pedido.observacao && <><br />Obs.: {pedido.observacao}</>}
         </p>
         {acao && <p className="aviso erro" role="alert">{acao}</p>}

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef } from "react";
-import type { Api, Status } from "./api";
+import type { Api, Pedido, Status } from "./api";
+import { reais } from "./carrinho";
 import type { Config, Sessao } from "./auth";
 
 export type Contexto = {
@@ -17,6 +18,7 @@ export const ROTULO_STATUS: Record<Status, string> = {
   RECEBIDO: "Recebido",
   EM_PREPARO: "Em preparo",
   PRONTO: "Pronto",
+  SAIU_PARA_ENTREGA: "Saiu para entrega",
   ENTREGUE: "Entregue",
   CANCELADO: "Cancelado",
 };
@@ -31,6 +33,12 @@ export function useIntervalo(tarefa: () => void, ms: number, ativo = true) {
     const id = setInterval(() => document.visibilityState === "visible" && atual.current(), ms);
     return () => clearInterval(id);
   }, [ms, ativo]);
+}
+
+export function descreverPagamento({ pagamento }: Pedido): string {
+  if (pagamento.forma === "cartao") return `Cartão ${pagamento.bandeira} final ${pagamento.final}`;
+  if (pagamento.forma === "pix") return "Pix";
+  return pagamento.troco_para_centavos ? `Dinheiro, troco para ${reais(pagamento.troco_para_centavos)}` : "Dinheiro, sem troco";
 }
 
 export const codigoPedido = (id: string) => id.slice(0, 6).toUpperCase();
