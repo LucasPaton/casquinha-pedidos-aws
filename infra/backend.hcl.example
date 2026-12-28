@@ -1,0 +1,7 @@
+# Copie para backend.hcl (ignorado pelo git) e rode: terraform init -backend-config=backend.hcl
+# O bucket do estado é criado uma vez, à mão, antes do primeiro apply.
+bucket       = "casquinha-tfstate-SEU_ID_DA_CONTA"
+key          = "casquinha/terraform.tfstate"
+region       = "us-east-1"
+use_lockfile = true
+encrypt      = true

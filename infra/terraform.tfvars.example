@@ -1,0 +1,2 @@
+email_alertas = "voce@exemplo.com"
+bucket_estado = "casquinha-tfstate-SEU_ID_DA_CONTA"
