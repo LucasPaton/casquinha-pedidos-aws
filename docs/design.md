@@ -86,3 +86,81 @@ Lambda "api" (FastAPI + Mangum)
 - Formato do comprovante (HTML simples ou PDF).
 - Estrutura de pastas e nomes internos.
 - Se a página estática do cardápio entra agora ou numa segunda etapa.
+
+---
+
+# v2: o restaurante completo (28/12/2026)
+
+A v1 (acima) entregou a API. A v2 transforma o projeto no sistema de um restaurante, apresentável
+como se fosse entregue a um cliente real: site para o cliente pedir, painel da cozinha, painel do
+gerente e as regras de negócio que um restaurante de verdade precisa. Continua serverless e com
+custo zero como restrição dura.
+
+## O restaurante
+
+Casquinha, frutos do mar em Vitória (ES). Cardápio capixaba com 26 itens em 6 categorias
+(entradas, moquecas, pratos, porções, sobremesas, bebidas), com marcações "serve 2", "picante" e
+"sem glúten". A moqueca é a capixaba (urucum, coentro, panela de barro), sem dendê nem leite de
+coco. Sem fotos de terceiros: ícones SVG próprios por categoria e o mascote caranguejo.
+
+## O que entra
+
+| Peça | Decisão |
+|---|---|
+| Site do cliente | Vite + React + TypeScript, sem biblioteca de UI nem de rotas: rotas por `#hash` (site estático não precisa de regra de reescrita) e estado local. Cardápio, carrinho, retirada/entrega, cupom, login e acompanhamento com polling de 4 s. |
+| Painel da cozinha | Mesma aplicação, rota `#/cozinha`, grupo `cozinha`. Três colunas (recebido, em preparo, pronto), botões para avançar ou cancelar, polling de 5 s. |
+| Painel do gerente | Rota `#/gerente`, grupo novo `gerente` (que também opera a cozinha). Estoque do dia por item e relatório do dia. |
+| Hospedagem do site | S3 privado + CloudFront com OAC, `PriceClass_100`, política gerenciada de cabeçalhos de segurança. `config.json` (endereços da API e do Cognito) é gravado pelo Terraform no bucket, fora do build. |
+| Login no site | Hosted UI do Cognito com authorization code + PKCE, feito à mão em ~80 linhas (sem Amplify). O token vai no `Authorization` e o autorizador JWT do API Gateway valida. Local: escolha de perfil de demonstração. |
+| Lambda "cozinha" | Deixa de simular o preparo (quem avança agora é a equipe no painel). Continua consumindo a fila: gera o comprovante HTML no S3 assim que o pedido entra. |
+
+## Regras de negócio
+
+| Regra | Como | Testes |
+|---|---|---|
+| Preço só no servidor | O corpo do pedido não tem preço; subtotal, desconto, taxa e total saem do cardápio no DynamoDB. Itens repetidos são somados. | `test_negocio.py` (preço ignorado, itens somados) |
+| Horário de funcionamento | `regras.aberto()` no fuso `America/Sao_Paulo`; padrão 11:00–23:00, fechado às segundas; configurável por variável (`HORARIO`, `DIAS_FECHADOS`). Fora do horário: `409` com a mensagem do horário. Os testes fixam o relógio (`regras.agora`). | `test_regras.py`, `test_negocio.py` |
+| Estoque do dia com baixa atômica | Registro `ESTOQUE#<dia>/ITEM#<id>`; sem registro = sem limite; 0 = esgotado. O pedido grava a si mesmo, baixa o estoque (`restante >= :q`) e usa o cupom numa só `TransactWriteItems`. Item sem limite entra como `ConditionCheck attribute_not_exists`, para não furar um limite criado no meio do caminho. Como a chave leva o dia, o limite zera sozinho à meia-noite. | `test_negocio.py` (corrida simulada, tudo ou nada), `scripts/carga.py` |
+| Máquina de estados | `RECEBIDO → EM_PREPARO → PRONTO → ENTREGUE`; cancelar só de `RECEBIDO` ou `EM_PREPARO`. A troca é condicional ao status lido (`#s = :atual`). | `test_regras.py`, `test_negocio.py` |
+| Cancelamento | Cliente só cancela em `RECEBIDO`; a cozinha também em `EM_PREPARO`. Cancelar devolve o estoque (se o item ainda tem limite no dia) e o uso do cupom, na mesma transação da troca de status. | `test_negocio.py` |
+| Cupom | `CUPOM#<código>` com percentual, limite de usos e validade. Validação amigável antes e garantia na transação (`usados < limite AND valido_ate >= :hoje`). Desconto só sobre os itens, nunca sobre a taxa. | `test_negocio.py` (limite, vencido, corrida pelo último uso) |
+| Pedido mínimo e taxa | R$ 30,00 de subtotal; entrega R$ 8,00; retirada sem taxa. Entrega exige endereço. | `test_negocio.py`, `test_regras.py`, `carrinho.test.ts` |
+| Idempotência | Mantida da v1 (UUIDv5 de usuário + `Idempotency-Key`). O site gera uma chave por versão do pedido: clique duplo ou repetição após erro de rede caem no mesmo pedido. Repetir um pedido feito antes de fechar devolve o pedido mesmo depois do horário. | `test_api.py`, `test_negocio.py` |
+| Limite de requisições | Stage do API Gateway: 10 req/s (rajada 20) em geral; `POST /pedidos` com 5 req/s (rajada 10). | `infra/api.tf` (`terraform validate`) |
+
+**Por que transação e não "ler e depois gravar":** dois clientes que leem "resta 1" ao mesmo tempo
+passariam os dois. Com a condição dentro da transação, o DynamoDB aplica uma de cada vez e a
+segunda falha com `ConditionalCheckFailed`. O teste `test_dois_pedidos_pela_ultima_unidade_so_um_leva`
+força exatamente essa ordem (os dois leem antes de qualquer um gravar).
+
+## Tabela única (v2)
+
+| Entidade | PK | SK | GSI1PK | GSI1SK |
+|---|---|---|---|---|
+| Item do cardápio | `CARDAPIO` | `ITEM#<id>` | | |
+| Estoque do dia | `ESTOQUE#<dia>` | `ITEM#<id>` | | |
+| Cupom | `CUPOM#<código>` | `CUPOM` | | |
+| Pedido | `PEDIDO#<id>` | `PEDIDO` | `DIA#<dia>` | `criado_em` |
+
+O índice `GSI1` lista os pedidos do dia para o painel da cozinha e o relatório. Volume de um
+restaurante cabe numa partição por dia; o relatório agrega na Lambda.
+
+## Rotas novas
+
+`GET /loja` (público), `POST /pedidos/{id}/cancelar` (dono), `GET /cozinha/pedidos` (cozinha),
+`PUT`/`DELETE /gerente/estoque/{item_id}` e `GET /gerente/relatorio?dia=` (gerente).
+
+## Decisões e limites conhecidos
+
+- **Cupons pelo Terraform com `ignore_changes`.** O contador de usos muda em produção; o Terraform
+  cria o cupom e não mexe mais. Criar cupom pela tela fica para depois.
+- **Estoque e cardápio separados.** O gerente nunca escreve no item do cardápio (que é do
+  Terraform), então um `apply` não desfaz o "esgotado" do dia.
+- **Teste de carga local com o moto em série.** O moto não aplica transações de forma atômica entre
+  threads; `scripts/local.py aws` sobe o servidor atendendo uma requisição por vez, como uma
+  partição do DynamoDB. A disputa continua real na aplicação (as threads leem o estoque ao mesmo
+  tempo). Na AWS, o mesmo script roda contra o DynamoDB de verdade.
+- **Hosted UI clássica** (em inglês, visual padrão do Cognito). A "managed login" nova exige plano
+  Essentials e configuração de marca; fica para depois.
+- **Sem WebSocket.** Polling de 4–5 s basta para o volume e custa zero; WebSocket no API Gateway
+  seria a evolução.
