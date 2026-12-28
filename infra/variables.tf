@@ -13,6 +13,7 @@ variable "projeto" {
 variable "email_alertas" {
   description = "E-mail que recebe os alarmes (SNS) e o aviso do orçamento. Confirme a inscrição no e-mail."
   type        = string
+  sensitive   = true # não aparece no plan nem nos logs do GitHub Actions
 }
 
 variable "github_repo" {
@@ -30,4 +31,26 @@ variable "limite_orcamento_usd" {
   description = "Teto mensal do orçamento do projeto, sem contar créditos."
   type        = number
   default     = 1
+}
+
+variable "horario" {
+  description = "Horário de funcionamento (HH:MM-HH:MM), no fuso America/Sao_Paulo."
+  type        = string
+  default     = "11:00-23:00"
+}
+
+variable "dias_fechados" {
+  description = "Dias sem atendimento: 0 = segunda ... 6 = domingo."
+  type        = list(string)
+  default     = ["0"]
+}
+
+variable "pedido_minimo_centavos" {
+  type    = number
+  default = 3000
+}
+
+variable "taxa_entrega_centavos" {
+  type    = number
+  default = 800
 }

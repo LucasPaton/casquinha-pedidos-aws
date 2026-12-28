@@ -53,6 +53,7 @@ resource "aws_iam_role_policy" "deploy" {
           "arn:aws:dynamodb:${var.regiao}:${local.conta}:table/${var.projeto}",
           "arn:aws:sqs:${var.regiao}:${local.conta}:${var.projeto}-*",
           "arn:aws:s3:::${var.projeto}-comprovantes-*",
+          "arn:aws:s3:::${var.projeto}-site-*",
           "arn:aws:sns:${var.regiao}:${local.conta}:${var.projeto}-*",
           "arn:aws:logs:${var.regiao}:${local.conta}:log-group:/aws/lambda/${var.projeto}-*",
           "arn:aws:logs:${var.regiao}:${local.conta}:log-group:/aws/apigateway/${var.projeto}*",
@@ -65,6 +66,7 @@ resource "aws_iam_role_policy" "deploy" {
         Action = [
           "apigateway:*",
           "cognito-idp:*",
+          "cloudfront:*", # distribuição, OAC e políticas gerenciadas (ARN só existe depois de criar)
           "cloudwatch:*",
           "budgets:*",
           "lambda:CreateEventSourceMapping",

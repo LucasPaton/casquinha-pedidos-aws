@@ -27,15 +27,24 @@ locals {
     POWERTOOLS_SERVICE_NAME      = var.projeto
     POWERTOOLS_METRICS_NAMESPACE = "Casquinha"
     POWERTOOLS_LOG_LEVEL         = "INFO"
+    HORARIO                      = var.horario
+    DIAS_FECHADOS                = join(",", var.dias_fechados)
+    PEDIDO_MINIMO_CENTAVOS       = tostring(var.pedido_minimo_centavos)
+    TAXA_ENTREGA_CENTAVOS        = tostring(var.taxa_entrega_centavos)
   }
 
   # Permissões de cada função, além de logs e X-Ray (comuns às duas).
   permissoes = {
     api = [
       {
-        Effect   = "Allow"
-        Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query"]
-        Resource = aws_dynamodb_table.principal.arn
+        # TransactWriteItems não é uma ação de IAM: a transação exige as ações de cada operação
+        # (Put, Update, ConditionCheck).
+        Effect = "Allow"
+        Action = [
+          "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem",
+          "dynamodb:ConditionCheckItem", "dynamodb:Query",
+        ]
+        Resource = [aws_dynamodb_table.principal.arn, "${aws_dynamodb_table.principal.arn}/index/GSI1"]
       },
       {
         Effect   = "Allow"

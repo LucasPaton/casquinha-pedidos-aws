@@ -3,6 +3,7 @@
 locals {
   conta    = data.aws_caller_identity.atual.account_id
   cardapio = jsondecode(file("${path.module}/../app/cardapio.json"))
+  cupons   = jsondecode(file("${path.module}/../app/cupons.json"))
 }
 
 resource "aws_dynamodb_table" "principal" {
@@ -20,11 +21,29 @@ resource "aws_dynamodb_table" "principal" {
     name = "SK"
     type = "S"
   }
+
+  attribute {
+    name = "GSI1PK"
+    type = "S"
+  }
+
+  attribute {
+    name = "GSI1SK"
+    type = "S"
+  }
+
+  # Pedidos de um dia (painel da cozinha e relatório do gerente): GSI1PK = DIA#<data>.
+  global_secondary_index {
+    name            = "GSI1"
+    hash_key        = "GSI1PK"
+    range_key       = "GSI1SK"
+    projection_type = "ALL"
+  }
 }
 
 # O cardápio nasce com a infraestrutura, a partir do mesmo JSON usado nos testes.
 resource "aws_dynamodb_table_item" "cardapio" {
-  for_each = { for item in local.cardapio : item.id => item }
+  for_each = { for ordem, item in local.cardapio : item.id => merge(item, { ordem = ordem }) }
 
   table_name = aws_dynamodb_table.principal.name
   hash_key   = aws_dynamodb_table.principal.hash_key
@@ -35,9 +54,36 @@ resource "aws_dynamodb_table_item" "cardapio" {
     SK             = { S = "ITEM#${each.key}" }
     id             = { S = each.value.id }
     nome           = { S = each.value.nome }
+    categoria      = { S = each.value.categoria }
     descricao      = { S = each.value.descricao }
     preco_centavos = { N = tostring(each.value.preco_centavos) }
+    tags           = { L = [for tag in each.value.tags : { S = tag }] }
+    ordem          = { N = tostring(each.value.ordem) }
   })
+}
+
+# Cupons de desconto. O contador de usos muda em produção, então o Terraform cria o cupom e
+# depois não mexe mais (ignore_changes). Para alterar um cupom: terraform apply -replace=...
+resource "aws_dynamodb_table_item" "cupom" {
+  for_each = { for cupom in local.cupons : cupom.codigo => cupom }
+
+  table_name = aws_dynamodb_table.principal.name
+  hash_key   = aws_dynamodb_table.principal.hash_key
+  range_key  = aws_dynamodb_table.principal.range_key
+
+  item = jsonencode({
+    PK         = { S = "CUPOM#${each.key}" }
+    SK         = { S = "CUPOM" }
+    codigo     = { S = each.key }
+    percentual = { N = tostring(each.value.percentual) }
+    limite     = { N = tostring(each.value.limite) }
+    valido_ate = { S = each.value.valido_ate }
+    usados     = { N = "0" }
+  })
+
+  lifecycle {
+    ignore_changes = [item]
+  }
 }
 
 resource "aws_sqs_queue" "dlq" {

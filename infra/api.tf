@@ -26,20 +26,38 @@ resource "aws_cognito_user_pool_client" "app" {
   name         = "${var.projeto}-app"
   user_pool_id = aws_cognito_user_pool.usuarios.id
 
+  # Cliente público (SPA): sem segredo; o navegador usa authorization code + PKCE.
   generate_secret               = false
   prevent_user_existence_errors = "ENABLED"
-  explicit_auth_flows           = ["ALLOW_USER_SRP_AUTH", "ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
-  access_token_validity         = 60
-  id_token_validity             = 60
+  # USER_PASSWORD_AUTH fica para gerar token de teste pela CLI (scripts/carga.py).
+  explicit_auth_flows   = ["ALLOW_USER_SRP_AUTH", "ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
+  access_token_validity = 60
+  id_token_validity     = 60
   token_validity_units {
     access_token = "minutes"
     id_token     = "minutes"
   }
+
+  allowed_oauth_flows_user_pool_client = true
+  allowed_oauth_flows                  = ["code"]
+  allowed_oauth_scopes                 = ["openid", "email", "profile"]
+  supported_identity_providers         = ["COGNITO"]
+  callback_urls                        = ["${local.site_url}/", "http://localhost:5173/"]
+  logout_urls                          = ["${local.site_url}/", "http://localhost:5173/"]
 }
 
-# Qualquer usuário logado pode pedir; o grupo "cozinha" libera a troca de status.
+# Página de login hospedada pelo Cognito (Hosted UI clássica). O prefixo precisa ser único na
+# região; o hash da conta evita colisão sem expor o número da conta no endereço.
+resource "aws_cognito_user_pool_domain" "login" {
+  domain                = "${var.projeto}-${substr(sha1(local.conta), 0, 8)}"
+  user_pool_id          = aws_cognito_user_pool.usuarios.id
+  managed_login_version = 1
+}
+
+# Qualquer usuário logado pode pedir; "cozinha" avança o status; "gerente" faz tudo isso e
+# ainda mexe no estoque do dia e vê o relatório.
 resource "aws_cognito_user_group" "grupo" {
-  for_each     = toset(["cliente", "cozinha"])
+  for_each     = toset(["cliente", "cozinha", "gerente"])
   name         = each.key
   user_pool_id = aws_cognito_user_pool.usuarios.id
 }
@@ -48,9 +66,10 @@ resource "aws_apigatewayv2_api" "http" {
   name          = var.projeto
   protocol_type = "HTTP"
 
+  # Só o site (CloudFront) e o Vite local chamam a API pelo navegador.
   cors_configuration {
-    allow_origins = ["*"]
-    allow_methods = ["GET", "POST", "PATCH", "OPTIONS"]
+    allow_origins = [local.site_url, "http://localhost:5173"]
+    allow_methods = ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"]
     allow_headers = ["authorization", "content-type", "idempotency-key"]
     max_age       = 3600
   }
@@ -77,14 +96,21 @@ resource "aws_apigatewayv2_integration" "api" {
 
 locals {
   # rota => exige login?
+  # A permissão por grupo (cozinha, gerente) é conferida na Lambda, a partir dos claims.
   rotas = {
-    "GET /cardapio"                 = false
-    "GET /docs"                     = false
-    "GET /openapi.json"             = false
-    "POST /pedidos"                 = true
-    "GET /pedidos/{id}"             = true
-    "GET /pedidos/{id}/comprovante" = true
-    "PATCH /pedidos/{id}/status"    = true
+    "GET /loja"                         = false
+    "GET /cardapio"                     = false
+    "GET /docs"                         = false
+    "GET /openapi.json"                 = false
+    "POST /pedidos"                     = true
+    "GET /pedidos/{id}"                 = true
+    "POST /pedidos/{id}/cancelar"       = true
+    "GET /pedidos/{id}/comprovante"     = true
+    "PATCH /pedidos/{id}/status"        = true
+    "GET /cozinha/pedidos"              = true
+    "PUT /gerente/estoque/{item_id}"    = true
+    "DELETE /gerente/estoque/{item_id}" = true
+    "GET /gerente/relatorio"            = true
   }
 }
 
@@ -107,11 +133,19 @@ resource "aws_apigatewayv2_stage" "padrao" {
   api_id      = aws_apigatewayv2_api.http.id
   name        = "$default"
   auto_deploy = true
+  depends_on  = [aws_apigatewayv2_route.rota] # route_settings exige a rota criada
 
   # Limite de requisições: protege a conta (e o orçamento) de abuso na demo pública.
   default_route_settings {
     throttling_burst_limit = 20
     throttling_rate_limit  = 10
+  }
+
+  # Criar pedido escreve no banco e na fila: limite mais apertado que o resto.
+  route_settings {
+    route_key              = "POST /pedidos"
+    throttling_burst_limit = 10
+    throttling_rate_limit  = 5
   }
 
   access_log_settings {

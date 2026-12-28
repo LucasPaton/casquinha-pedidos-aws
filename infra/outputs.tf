@@ -3,6 +3,20 @@ output "api_url" {
   value       = aws_apigatewayv2_api.http.api_endpoint
 }
 
+output "site_url" {
+  description = "Endereço do site do restaurante (CloudFront)."
+  value       = local.site_url
+}
+
+output "site_bucket" {
+  description = "Bucket privado do site; o deploy envia o build do front para cá."
+  value       = aws_s3_bucket.site.bucket
+}
+
+output "cognito_login_url" {
+  value = "https://${aws_cognito_user_pool_domain.login.domain}.auth.${var.regiao}.amazoncognito.com"
+}
+
 output "cognito_user_pool_id" {
   value = aws_cognito_user_pool.usuarios.id
 }
