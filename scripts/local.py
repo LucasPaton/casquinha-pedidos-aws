@@ -1,11 +1,15 @@
 """Ambiente local sem conta na AWS, usando o servidor do moto como "AWS de mentira".
 
-    moto_server -p 5000                      # terminal 1
-    python scripts/local.py preparar         # cria tabela, filas e bucket; semeia o cardápio
+    python scripts/local.py aws              # terminal 1: AWS simulada em :5000
+    python scripts/local.py preparar         # cria tabela, filas e bucket; semeia cardápio e cupons
     uvicorn app.api:app --reload             # terminal 2 (API em http://localhost:8000/docs)
     python scripts/local.py cozinha          # terminal 3 (consome a fila em laço)
 
 As variáveis vêm de .env.example (copie para .env ou exporte no terminal).
+
+O comando `aws` sobe o servidor do moto atendendo uma requisição por vez. O `moto_server` padrão
+atende em paralelo, mas o moto não aplica transações de forma atômica entre threads; o DynamoDB
+de verdade aplica. Em série, o teste de carga (scripts/carga.py) mede a regra da aplicação.
 """
 
 import json
@@ -31,18 +35,7 @@ from app import config, dados  # noqa: E402
 def preparar():
     dynamodb = boto3.client("dynamodb")
     if config.TABELA not in dynamodb.list_tables()["TableNames"]:
-        dynamodb.create_table(
-            TableName=config.TABELA,
-            KeySchema=[
-                {"AttributeName": "PK", "KeyType": "HASH"},
-                {"AttributeName": "SK", "KeyType": "RANGE"},
-            ],
-            AttributeDefinitions=[
-                {"AttributeName": "PK", "AttributeType": "S"},
-                {"AttributeName": "SK", "AttributeType": "S"},
-            ],
-            BillingMode="PAY_PER_REQUEST",
-        )
+        dynamodb.create_table(TableName=config.TABELA, **dados.ESQUEMA_TABELA)
     sqs = boto3.client("sqs")
     nome_fila = config.FILA_URL.rstrip("/").rsplit("/", 1)[-1]
     dlq = sqs.create_queue(QueueName=f"{nome_fila}-dlq")["QueueUrl"]
@@ -52,8 +45,19 @@ def preparar():
     redrive = json.dumps({"deadLetterTargetArn": dlq_arn, "maxReceiveCount": 3})
     sqs.create_queue(QueueName=nome_fila, Attributes={"RedrivePolicy": redrive})
     boto3.client("s3").create_bucket(Bucket=config.BUCKET)
-    dados.semear_cardapio(json.loads((RAIZ / "app" / "cardapio.json").read_text("utf-8")))
-    print("pronto: tabela, fila, DLQ e bucket criados; cardápio semeado")
+    dados.semear(
+        json.loads((RAIZ / "app" / "cardapio.json").read_text("utf-8")),
+        json.loads((RAIZ / "app" / "cupons.json").read_text("utf-8")),
+    )
+    print("pronto: tabela, fila, DLQ e bucket criados; cardápio e cupons semeados")
+
+
+def aws():
+    from moto.server import DomainDispatcherApplication, create_backend_app
+    from werkzeug.serving import run_simple
+
+    porta = int(os.environ["AWS_ENDPOINT_URL"].rsplit(":", 1)[-1])
+    run_simple("127.0.0.1", porta, DomainDispatcherApplication(create_backend_app), threaded=False)
 
 
 def cozinha():
@@ -82,7 +86,7 @@ def cozinha():
 
 
 if __name__ == "__main__":
-    comandos = {"preparar": preparar, "cozinha": cozinha}
+    comandos = {"aws": aws, "preparar": preparar, "cozinha": cozinha}
     if len(sys.argv) != 2 or sys.argv[1] not in comandos:
         sys.exit(f"uso: python scripts/local.py [{'|'.join(comandos)}]")
     comandos[sys.argv[1]]()
