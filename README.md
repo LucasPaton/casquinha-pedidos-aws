@@ -204,8 +204,8 @@ centavo de gasto real, e a cozinha consome a fila com no máximo 2 execuções e
 
 ## Deploy na AWS
 
-> **API no ar (v1):** [https://x9h9vm0r82.execute-api.us-east-1.amazonaws.com/docs](https://x9h9vm0r82.execute-api.us-east-1.amazonaws.com/docs).
-> A v2 (site, regras novas e painéis) está pronta no código e aguarda o próximo apply.
+> **Site no ar:** [https://d388yo78c0c7yd.cloudfront.net](https://d388yo78c0c7yd.cloudfront.net) · **API:** [/docs](https://x9h9vm0r82.execute-api.us-east-1.amazonaws.com/docs).
+> Restaurante fictício: o pagamento é de demonstração e nenhum pedido é cobrado ou entregue.
 
 1. Criar um usuário IAM (não usar o root) e, uma vez, o bucket do estado do Terraform.
 2. `./scripts/empacotar.sh` monta o pacote das Lambdas para arm64.
