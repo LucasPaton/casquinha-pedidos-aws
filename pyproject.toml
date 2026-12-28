@@ -1,0 +1,19 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["build"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Path"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+addopts = "-q"
+filterwarnings = [
+    "ignore:There is no current event loop:DeprecationWarning:mangum",
+    "ignore:No application metrics to publish:UserWarning",
+]

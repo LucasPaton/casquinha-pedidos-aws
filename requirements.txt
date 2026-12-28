@@ -1,0 +1,4 @@
+# Dependências que vão no pacote das Lambdas (boto3 já vem no runtime da AWS).
+fastapi==0.170.1
+mangum==0.22.0
+aws-lambda-powertools[tracer]==3.42.2
