@@ -121,7 +121,9 @@ coco. Sem fotos de terceiros: ícones SVG próprios por categoria e o mascote ca
 | Preço só no servidor | O corpo do pedido não tem preço; subtotal, desconto, taxa e total saem do cardápio no DynamoDB. Itens repetidos são somados. | `test_negocio.py` (preço ignorado, itens somados) |
 | Horário de funcionamento | `regras.aberto()` no fuso `America/Sao_Paulo`; padrão 11:00–23:00, fechado às segundas; configurável por variável (`HORARIO`, `DIAS_FECHADOS`). Fora do horário: `409` com a mensagem do horário. Os testes fixam o relógio (`regras.agora`). | `test_regras.py`, `test_negocio.py` |
 | Estoque do dia com baixa atômica | Registro `ESTOQUE#<dia>/ITEM#<id>`; sem registro = sem limite; 0 = esgotado. O pedido grava a si mesmo, baixa o estoque (`restante >= :q`) e usa o cupom numa só `TransactWriteItems`. Item sem limite entra como `ConditionCheck attribute_not_exists`, para não furar um limite criado no meio do caminho. Como a chave leva o dia, o limite zera sozinho à meia-noite. | `test_negocio.py` (corrida simulada, tudo ou nada), `scripts/carga.py` |
-| Máquina de estados | `RECEBIDO → EM_PREPARO → PRONTO → ENTREGUE`; cancelar só de `RECEBIDO` ou `EM_PREPARO`. A troca é condicional ao status lido (`#s = :atual`). | `test_regras.py`, `test_negocio.py` |
+| Máquina de estados | Uma tabela de transições por tipo de pedido. Retirada: `RECEBIDO → EM_PREPARO → PRONTO → ENTREGUE`. Entrega: `... → PRONTO → SAIU_PARA_ENTREGA → ENTREGUE` (não dá para pular o motoboy, e quem saiu não se cancela). Cancelar só de `RECEBIDO` ou `EM_PREPARO`. A troca é condicional ao status lido (`#s = :atual`). | `test_regras.py`, `test_negocio.py` |
+| Previsão de chegada | `PREVISAO_RETIRADA` (20-30) e `PREVISAO_ENTREGA` (40-55), em minutos, expostas em `GET /loja`. O site soma ao horário do pedido. Estimativa fixa de propósito: sem histórico real não há o que prever. | `test_regras.py`, `test_api.py` |
+| Pagamento de demonstração | `pagamento` obrigatório no pedido, modelo com `extra="forbid"`: `forma` (`cartao`/`pix`/`dinheiro`), `bandeira` e `final` (4 dígitos) só no cartão, `troco_para_centavos` só no dinheiro e nunca abaixo do total. O site valida o cartão de teste (Luhn, validade futura) e não envia nem guarda número, validade ou CVV; um campo desses no corpo dá `422`. O Pix é um QR fictício desenhado no navegador com o botão "Simular pagamento confirmado". | `test_negocio.py`, `pagamento.test.ts` |
 | Cancelamento | Cliente só cancela em `RECEBIDO`; a cozinha também em `EM_PREPARO`. Cancelar devolve o estoque (se o item ainda tem limite no dia) e o uso do cupom, na mesma transação da troca de status. | `test_negocio.py` |
 | Cupom | `CUPOM#<código>` com percentual, limite de usos e validade. Validação amigável antes e garantia na transação (`usados < limite AND valido_ate >= :hoje`). Desconto só sobre os itens, nunca sobre a taxa. | `test_negocio.py` (limite, vencido, corrida pelo último uso) |
 | Pedido mínimo e taxa | R$ 30,00 de subtotal; entrega R$ 8,00; retirada sem taxa. Entrega exige endereço. | `test_negocio.py`, `test_regras.py`, `carrinho.test.ts` |
@@ -151,6 +153,12 @@ restaurante cabe numa partição por dia; o relatório agrega na Lambda.
 `PUT`/`DELETE /gerente/estoque/{item_id}` e `GET /gerente/relatorio?dia=` (gerente).
 
 ## Decisões e limites conhecidos
+
+- **Pagamento sem gateway.** É vitrine: nada é cobrado e o aviso está na tela. Um gateway real
+  (Pix com webhook de confirmação, cartão tokenizado no navegador) entraria como mais um status
+  `AGUARDANDO_PAGAMENTO` antes de `RECEBIDO`; o desenho atual já não deixa dado de cartão chegar à API.
+- **Ícones em SVG no código.** Um desenho por prato (`web/src/Icones.tsx`), com o ícone da categoria
+  como reserva para prato novo. Zero requisição extra e nada de imagem de terceiros.
 
 - **Cupons pelo Terraform com `ignore_changes`.** O contador de usos muda em produção; o Terraform
   cria o cupom e não mexe mais. Criar cupom pela tela fica para depois.

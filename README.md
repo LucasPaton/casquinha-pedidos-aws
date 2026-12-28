@@ -32,11 +32,18 @@ Capturas do sistema rodando localmente (`AUTH_MODO=local`, AWS simulada com o mo
 |---|---|
 | ![Página inicial do site: capa com o mascote, horário de funcionamento e cardápio por categoria](docs/telas/cardapio.png) | ![Moquecas com marcações serve 2, sem glúten e últimas unidades, e o carrinho com retirada ou entrega](docs/telas/moquecas-e-pedido.png) |
 | **Acompanhamento do pedido** (atualiza sozinho) | **Painel da cozinha** |
-| ![Pedido em preparo com linha do tempo, desconto do cupom e taxa de entrega](docs/telas/acompanhar.png) | ![Fila da cozinha em três colunas: recebido, em preparo e pronto](docs/telas/cozinha.png) |
+| ![Pedido de entrega que saiu com o motoboy, com linha do tempo em cinco etapas, previsão de chegada e forma de pagamento](docs/telas/acompanhar.png) | ![Fila da cozinha em quatro colunas: recebido, em preparo, pronto e saiu para entrega, com a forma de pagamento em cada comanda](docs/telas/cozinha.png) |
+| **Pagamento de demonstração: cartão de teste** | **Pagamento de demonstração: Pix fictício** |
+| ![Etapa de pagamento com o aviso de demonstração e o cartão de teste 4242 já preenchido](docs/telas/pagamento-cartao.png) | ![Pix com QR Code fictício gerado no navegador e o botão de simular pagamento confirmado](docs/telas/pagamento-pix.png) |
 | **Gerência: fechamento do dia** | **Gerência: estoque do dia** |
 | ![Faturamento, ticket médio, pedidos por status e mais vendidos](docs/telas/gerente.png) | ![Tabela de estoque com itens sem limite, esgotados e com unidades restantes](docs/telas/estoque.png) |
 
 <p align="center"><img src="docs/telas/celular.png" width="260" alt="Site no celular, com a barra do carrinho fixa no rodapé"></p>
+
+**Ícones próprios** (SVG desenhado à mão, sem imagem de terceiros): um por prato, um por categoria e um por perfil.
+Vitrine em `web/icones.html` no modo de desenvolvimento.
+
+![Grade com os ícones das seis categorias, dos três perfis e dos 26 pratos do cardápio](docs/telas/icones.png)
 
 ## O que o projeto demonstra
 
@@ -50,7 +57,7 @@ Capturas do sistema rodando localmente (`AUTH_MODO=local`, AWS simulada com o mo
 | **IaC** | Tudo em Terraform (`infra/`): API, Lambdas, banco, filas, site, login, alarmes, orçamento e o cardápio |
 | **CI/CD** | GitHub Actions: ruff, pytest, Vitest, build do front e `terraform validate` a cada push; deploy por OIDC, sem chave da AWS no GitHub |
 | **Observabilidade** | Powertools (logs JSON, métricas EMF, X-Ray), painel e alarmes no CloudWatch com e-mail pelo SNS |
-| **Testes** | 77 testes em Python com `moto` (regras, corridas simuladas, handlers reais das Lambdas) + 8 do front com Vitest + teste de carga |
+| **Testes** | 91 testes em Python com `moto` (regras, corridas simuladas, handlers reais das Lambdas) + 15 do front com Vitest + teste de carga |
 
 ## Regras de negócio
 
@@ -59,7 +66,9 @@ Capturas do sistema rodando localmente (`AUTH_MODO=local`, AWS simulada com o mo
 | **Preço só no servidor** | O pedido não tem campo de preço. Subtotal, desconto, taxa e total saem do cardápio no banco | `tests/test_negocio.py` |
 | **Horário de funcionamento** | 11:00–23:00, fechado às segundas, no fuso de Vitória. Fora do horário: `409` com a mensagem. Configurável no Terraform | `tests/test_regras.py`, `tests/test_negocio.py` (relógio fixo) |
 | **Estoque do dia** | A gerente define unidades por item (ou "esgotado"). A baixa é atômica: dois pedidos simultâneos pela última unidade, só um leva. O limite zera à meia-noite | `tests/test_negocio.py`, `scripts/carga.py` |
-| **Máquina de estados** | `RECEBIDO → EM_PREPARO → PRONTO → ENTREGUE`. Pular etapa, voltar ou cancelar comida pronta dá `409` | `tests/test_regras.py`, `tests/test_negocio.py` |
+| **Máquina de estados** | Retirada: `RECEBIDO → EM_PREPARO → PRONTO → ENTREGUE`. Entrega: `... → PRONTO → SAIU_PARA_ENTREGA → ENTREGUE`. Pular etapa, voltar ou cancelar comida pronta dá `409` | `tests/test_regras.py`, `tests/test_negocio.py` |
+| **Previsão** | Retirada em 20–30 min e entrega em 40–55 min a partir do pedido, configuráveis no Terraform; a página de acompanhamento mostra a janela de horário | `tests/test_regras.py`, `tests/test_api.py` |
+| **Pagamento de demonstração** | Cartão de crédito, Pix ou dinheiro (com troco). **Nada é cobrado.** O cartão de teste é validado só no navegador (Luhn e validade); a API recebe apenas a forma, a bandeira e o final `4242`, e recusa com `422` qualquer campo a mais, como número ou CVV. Troco menor que o total dá `422` | `tests/test_negocio.py`, `web/src/pagamento.test.ts` |
 | **Cancelamento** | O cliente cancela só antes do preparo; a cozinha, até o preparo. Cancelar devolve estoque e uso do cupom na mesma transação | `tests/test_negocio.py` |
 | **Cupom** | Percentual, limite de usos e validade, com uso atômico. Desconto só sobre os itens, nunca sobre a entrega. Para testar: `BEMVINDO10` | `tests/test_negocio.py` |
 | **Pedido mínimo e entrega** | Mínimo de R$ 30,00; entrega R$ 8,00 com endereço obrigatório; retirada sem taxa | `tests/test_negocio.py`, `web/src/carrinho.test.ts` |
@@ -152,8 +161,8 @@ Requisitos: Python 3.12 e Node 22. Não precisa de conta na AWS nem de Docker.
 git clone https://github.com/LucasPaton/casquinha-pedidos-aws.git && cd casquinha-pedidos-aws
 python -m venv .venv && . .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
-pytest                                                # 77 testes, AWS simulada com moto
-(cd web && npm ci && npm test)                        # 8 testes do front
+pytest                                                # 91 testes, AWS simulada com moto
+(cd web && npm ci && npm test)                        # 15 testes do front
 ```
 
 ### Subir o sistema inteiro local
