@@ -1,0 +1,73 @@
+# Deploy na AWS por OIDC (sem chave guardada no GitHub).
+# Desligado até a conta estar configurada: por enquanto só roda manualmente (workflow_dispatch).
+# Para ligar no push da main, troque o "on:" por:  push: { branches: [main] }
+#
+# Pré-requisitos (docs no README, seção "Deploy na AWS"):
+#   - primeiro apply feito localmente, criando o papel github-deploy-casquinha;
+#   - segredo AWS_DEPLOY_ROLE_ARN = saída papel_deploy_arn;
+#   - variáveis do repositório: AWS_REGION, TF_BUCKET_ESTADO, EMAIL_ALERTAS.
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write # necessário para o OIDC
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    env:
+      TF_VAR_regiao: ${{ vars.AWS_REGION }}
+      TF_VAR_email_alertas: ${{ vars.EMAIL_ALERTAS }}
+      TF_VAR_bucket_estado: ${{ vars.TF_BUCKET_ESTADO }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Testes antes de subir
+        run: |
+          pip install -r requirements-dev.txt
+          pytest
+
+      - name: Empacota as Lambdas (arm64)
+        run: ./scripts/empacotar.sh
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: terraform init
+        working-directory: infra
+        run: >
+          terraform init -input=false
+          -backend-config="bucket=${{ vars.TF_BUCKET_ESTADO }}"
+          -backend-config="key=casquinha/terraform.tfstate"
+          -backend-config="region=${{ vars.AWS_REGION }}"
+          -backend-config="use_lockfile=true"
+          -backend-config="encrypt=true"
+
+      - name: terraform plan
+        working-directory: infra
+        run: terraform plan -input=false -out=plano.tfplan
+
+      - name: terraform apply
+        working-directory: infra
+        run: terraform apply -input=false plano.tfplan
+
+      - name: Teste rápido do ambiente
+        working-directory: infra
+        run: |
+          URL=$(terraform output -raw api_url)
+          curl -fsS "$URL/cardapio" > /dev/null && echo "cardápio respondeu em $URL"
