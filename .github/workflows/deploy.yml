@@ -4,8 +4,10 @@
 #
 # Pré-requisitos (docs no README, seção "Deploy na AWS"):
 #   - primeiro apply feito localmente, criando o papel github-deploy-casquinha;
-#   - segredo AWS_DEPLOY_ROLE_ARN = saída papel_deploy_arn;
-#   - variáveis do repositório: AWS_REGION, TF_BUCKET_ESTADO, EMAIL_ALERTAS.
+#   - segredos: AWS_DEPLOY_ROLE_ARN (saída papel_deploy_arn) e EMAIL_ALERTAS;
+#   - variáveis do repositório: AWS_REGION, TF_BUCKET_ESTADO.
+# O e-mail de alertas é segredo de propósito: o repositório é público e o Actions mascara
+# segredos nos logs; no Terraform a variável também é "sensitive".
 name: Deploy
 
 on:
@@ -25,7 +27,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     env:
       TF_VAR_regiao: ${{ vars.AWS_REGION }}
-      TF_VAR_email_alertas: ${{ vars.EMAIL_ALERTAS }}
+      TF_VAR_email_alertas: ${{ secrets.EMAIL_ALERTAS }}
       TF_VAR_bucket_estado: ${{ vars.TF_BUCKET_ESTADO }}
     steps:
       - uses: actions/checkout@v4
@@ -41,12 +43,24 @@ jobs:
       - name: Empacota as Lambdas (arm64)
         run: ./scripts/empacotar.sh
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Testa e monta o front
+        working-directory: web
+        run: npm ci && npm test && npm run build
+
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
       - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false # o wrapper suja a saída de $(terraform output -raw ...)
 
       - name: terraform init
         working-directory: infra
@@ -66,8 +80,19 @@ jobs:
         working-directory: infra
         run: terraform apply -input=false plano.tfplan
 
+      # config.json é do Terraform (endereços da API e do Cognito): o deploy do front não toca.
+      # index.html vai com no-cache; os arquivos com hash no nome podem ficar em cache.
+      - name: Publica o front no S3
+        run: |
+          SITE=$(terraform -chdir=infra output -raw site_bucket)
+          aws s3 sync web/dist "s3://$SITE" --delete --exclude config.json --exclude index.html \
+            --cache-control "public,max-age=86400"
+          aws s3 cp web/dist/index.html "s3://$SITE/index.html" --cache-control "no-cache"
+
       - name: Teste rápido do ambiente
         working-directory: infra
         run: |
           URL=$(terraform output -raw api_url)
           curl -fsS "$URL/cardapio" > /dev/null && echo "cardápio respondeu em $URL"
+          SITE=$(terraform output -raw site_url)
+          curl -fsS "$SITE/config.json" > /dev/null && echo "site respondeu em $SITE"
