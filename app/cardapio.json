@@ -1,0 +1,8 @@
+[
+  {"id": "casquinha-siri", "nome": "Casquinha de siri", "descricao": "Gratinada, com farofa da casa", "preco_centavos": 2490},
+  {"id": "bolinho-bacalhau", "nome": "Bolinho de bacalhau (6 un.)", "descricao": "Crocante por fora, cremoso por dentro", "preco_centavos": 2890},
+  {"id": "camarao-alho", "nome": "Camarão no alho e óleo", "descricao": "Porção para dois", "preco_centavos": 5490},
+  {"id": "isca-peixe", "nome": "Isca de peixe", "descricao": "Com molho tártaro", "preco_centavos": 3990},
+  {"id": "moqueca-individual", "nome": "Moqueca individual", "descricao": "Peixe, leite de coco e dendê, com arroz", "preco_centavos": 4790},
+  {"id": "suco-caju", "nome": "Suco de caju", "descricao": "500 ml", "preco_centavos": 990}
+]
