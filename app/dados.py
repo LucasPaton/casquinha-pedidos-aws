@@ -83,6 +83,10 @@ class AbaixoDoMinimo(Recusado):
     pass
 
 
+class TrocoInsuficiente(Recusado):
+    pass
+
+
 class Conflito(Exception):
     """O pedido não estava no status esperado (outra pessoa ou entrega mudou antes)."""
 
@@ -146,6 +150,7 @@ CAMPOS_PUBLICOS = (
     "status",
     "itens",
     "cupom",
+    "pagamento",
     "subtotal_centavos",
     "desconto_centavos",
     "taxa_entrega_centavos",
@@ -272,6 +277,13 @@ def criar_pedido(cliente, pedido, chave_idempotencia):
         minimo = config.PEDIDO_MINIMO_CENTAVOS
         raise AbaixoDoMinimo(f"O pedido mínimo é de R$ {minimo // 100},{minimo % 100:02d}.")
     cupom = _cupom_valido(cupom_codigo, hoje) if cupom_codigo else None
+    valores = regras.valores(subtotal, pedido["tipo"], cupom["percentual"] if cupom else 0)
+    troco = pedido["pagamento"].get("troco_para_centavos")
+    if troco is not None and troco < valores["total_centavos"]:
+        total = valores["total_centavos"]
+        raise TrocoInsuficiente(
+            f"O troco precisa ser para um valor a partir de R$ {total // 100},{total % 100:02d}."
+        )
 
     agora = momento.isoformat(timespec="seconds")
     novo = {
@@ -288,7 +300,8 @@ def criar_pedido(cliente, pedido, chave_idempotencia):
         "status": RECEBIDO,
         "itens": linhas,
         "cupom": cupom_codigo,
-        **regras.valores(subtotal, pedido["tipo"], cupom["percentual"] if cupom else 0),
+        "pagamento": pedido["pagamento"],
+        **valores,
         "assinatura": assinatura,
         "dia": hoje,
         "criado_em": agora,
@@ -377,7 +390,9 @@ def mudar_status(pedido_id, novo, permitidos=None):
         if pedido is None:
             raise KeyError(pedido_id)
         atual = pedido["status"]
-        if not regras.pode_mudar(atual, novo) or (permitidos and atual not in permitidos):
+        if not regras.pode_mudar(atual, novo, pedido.get("tipo", "retirada")) or (
+            permitidos and atual not in permitidos
+        ):
             raise Conflito(f"Não dá para ir de {atual} para {novo}.")
 
         operacoes = [

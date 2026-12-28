@@ -69,13 +69,35 @@ def test_desconto_em_centavos_inteiros_arredonda_para_baixo():
         ("EM_PREPARO", "PRONTO", True),
         ("EM_PREPARO", "RECEBIDO", False),  # não volta
         ("PRONTO", "ENTREGUE", True),
+        ("PRONTO", "SAIU_PARA_ENTREGA", False),  # retirada não sai para entrega
         ("PRONTO", "CANCELADO", False),  # comida pronta não se cancela
         ("ENTREGUE", "CANCELADO", False),
         ("CANCELADO", "EM_PREPARO", False),
     ],
 )
-def test_maquina_de_estados(atual, novo, pode):
-    assert regras.pode_mudar(atual, novo) is pode
+def test_maquina_de_estados_retirada(atual, novo, pode):
+    assert regras.pode_mudar(atual, novo, "retirada") is pode
+
+
+@pytest.mark.parametrize(
+    ("atual", "novo", "pode"),
+    [
+        ("PRONTO", "SAIU_PARA_ENTREGA", True),
+        ("PRONTO", "ENTREGUE", False),  # entrega passa obrigatoriamente pelo motoboy
+        ("SAIU_PARA_ENTREGA", "ENTREGUE", True),
+        ("SAIU_PARA_ENTREGA", "CANCELADO", False),
+        ("SAIU_PARA_ENTREGA", "PRONTO", False),
+        ("EM_PREPARO", "CANCELADO", True),
+    ],
+)
+def test_maquina_de_estados_entrega(atual, novo, pode):
+    assert regras.pode_mudar(atual, novo, "entrega") is pode
+
+
+def test_previsao_configuravel(monkeypatch):
+    assert regras.previsao_minutos() == {"retirada": [20, 30], "entrega": [40, 55]}
+    monkeypatch.setattr(regras.config, "PREVISAO_ENTREGA", "30-45")
+    assert regras.previsao_minutos()["entrega"] == [30, 45]
 
 
 def test_relatorio_ignora_cancelados_no_faturamento():

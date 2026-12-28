@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from aws_lambda_powertools.metrics import MetricUnit
 from fastapi import Depends, FastAPI, Header, HTTPException
 from mangum import Mangum
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app import config, dados, regras
 from app.auth import Usuario, somente_cozinha, somente_gerente, usuario_atual
@@ -24,6 +24,31 @@ class ItemPedido(BaseModel):
     quantidade: int = Field(ge=1, le=20)
 
 
+class Pagamento(BaseModel):
+    """Só a forma de pagamento. Número, validade e CVV do cartão nunca chegam aqui.
+
+    O pagamento é de demonstração: o site valida o cartão de teste no navegador e manda apenas a
+    bandeira e os 4 últimos dígitos. Campo extra (como "numero" ou "cvv") é recusado com 422.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    forma: Literal["cartao", "pix", "dinheiro"]
+    bandeira: Literal["visa", "mastercard", "elo", "amex", "outra"] | None = None
+    final: str | None = Field(default=None, pattern=r"^\d{4}$", examples=["4242"])
+    troco_para_centavos: int | None = Field(default=None, ge=0, le=100_000)
+
+    @model_validator(mode="after")
+    def campos_da_forma(self):
+        if self.forma == "cartao" and not (self.bandeira and self.final):
+            raise ValueError("No cartão, informe a bandeira e os 4 últimos dígitos.")
+        if self.forma != "cartao" and (self.bandeira or self.final):
+            raise ValueError("Bandeira e final só valem para cartão.")
+        if self.forma != "dinheiro" and self.troco_para_centavos is not None:
+            raise ValueError("Troco só vale para pagamento em dinheiro.")
+        return self
+
+
 class NovoPedido(BaseModel):
     """Repare: não há preço aqui. Valores saem do cardápio, no servidor."""
 
@@ -33,6 +58,7 @@ class NovoPedido(BaseModel):
     endereco: str | None = Field(default=None, max_length=200)
     observacao: str | None = Field(default=None, max_length=200)
     cupom: str | None = Field(default=None, max_length=30)
+    pagamento: Pagamento
 
     @model_validator(mode="after")
     def endereco_na_entrega(self):
@@ -44,7 +70,7 @@ class NovoPedido(BaseModel):
 
 
 class NovoStatus(BaseModel):
-    status: Literal["EM_PREPARO", "PRONTO", "ENTREGUE", "CANCELADO"]
+    status: Literal["EM_PREPARO", "PRONTO", "SAIU_PARA_ENTREGA", "ENTREGUE", "CANCELADO"]
 
 
 class Estoque(BaseModel):
@@ -78,6 +104,7 @@ def loja():
         "horario": regras.descricao_horario(),
         "pedido_minimo_centavos": config.PEDIDO_MINIMO_CENTAVOS,
         "taxa_entrega_centavos": config.TAXA_ENTREGA_CENTAVOS,
+        "previsao_minutos": regras.previsao_minutos(),
     }
 
 
@@ -93,6 +120,7 @@ def criar_pedido(
     idempotency_key: Annotated[str, Header(min_length=8, max_length=100)],
 ):
     pedido_in = corpo.model_dump(exclude={"itens"})
+    pedido_in["pagamento"] = corpo.pagamento.model_dump(exclude_none=True)
     pedido_in["itens"] = [(i.item_id, i.quantidade) for i in corpo.itens]
     try:
         pedido, novo = dados.criar_pedido(usuario.sub, pedido_in, idempotency_key)

@@ -54,3 +54,15 @@ variable "taxa_entrega_centavos" {
   type    = number
   default = 800
 }
+
+variable "previsao_retirada" {
+  description = "Previsão mostrada ao cliente na retirada, em minutos (mínimo-máximo)."
+  type        = string
+  default     = "20-30"
+}
+
+variable "previsao_entrega" {
+  description = "Previsão mostrada ao cliente na entrega, em minutos (mínimo-máximo)."
+  type        = string
+  default     = "40-55"
+}

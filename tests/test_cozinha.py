@@ -14,6 +14,7 @@ PEDIDO = {
     "endereco": "Av. Dante Michelini, 500, Jardim Camburi",
     "observacao": None,
     "cupom": "BEMVINDO10",
+    "pagamento": {"forma": "cartao", "bandeira": "visa", "final": "4242"},
 }
 
 
@@ -34,6 +35,7 @@ def test_gera_comprovante_com_desconto_e_taxa(aws):
     assert "Cupom BEMVINDO10" in texto and "- R$ 7,47" in texto  # 10% de 74,70
     assert "Taxa de entrega" in texto
     assert "R$ 75,23" in texto  # 74,70 - 7,47 + 8,00
+    assert "Cartão visa final 4242" in texto
 
 
 def test_entrega_repetida_e_ignorada(aws):

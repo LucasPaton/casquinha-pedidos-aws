@@ -84,12 +84,13 @@ def cliente(aws):
     return TestClient(app)
 
 
-def pedido(*itens, tipo="retirada", cupom=None, endereco=None):
+def pedido(*itens, tipo="retirada", cupom=None, endereco=None, pagamento=None):
     """Corpo de POST /pedidos. itens = ("item_id", quantidade), ..."""
     corpo = {
         "itens": [{"item_id": i, "quantidade": q} for i, q in itens],
         "tipo": tipo,
         "nome": "Marina",
+        "pagamento": pagamento or {"forma": "pix"},
     }
     if cupom:
         corpo["cupom"] = cupom

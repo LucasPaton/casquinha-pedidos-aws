@@ -31,6 +31,8 @@ locals {
     DIAS_FECHADOS                = join(",", var.dias_fechados)
     PEDIDO_MINIMO_CENTAVOS       = tostring(var.pedido_minimo_centavos)
     TAXA_ENTREGA_CENTAVOS        = tostring(var.taxa_entrega_centavos)
+    PREVISAO_RETIRADA            = var.previsao_retirada
+    PREVISAO_ENTREGA             = var.previsao_entrega
   }
 
   # Permissões de cada função, além de logs e X-Ray (comuns às duas).

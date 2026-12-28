@@ -244,6 +244,75 @@ def test_cancelar_sem_limite_de_estoque_nao_cria_limite(cliente):
     assert restante(cliente, "moqueca-peixe") is None
 
 
+def test_entrega_passa_por_saiu_para_entrega(cliente):
+    corpo = pedido(
+        ("moqueca-peixe", 1), tipo="entrega", endereco="Rua da Lama, 100, Jardim da Penha"
+    )
+    pedido_id = pedir(cliente, corpo).json()["id"]
+    status(cliente, pedido_id, "EM_PREPARO")
+    status(cliente, pedido_id, "PRONTO")
+    assert status(cliente, pedido_id, "ENTREGUE").status_code == 409  # não pula o motoboy
+    assert status(cliente, pedido_id, "SAIU_PARA_ENTREGA").json()["status"] == "SAIU_PARA_ENTREGA"
+    assert status(cliente, pedido_id, "CANCELADO").status_code == 409
+    assert status(cliente, pedido_id, "ENTREGUE").json()["status"] == "ENTREGUE"
+
+
+def test_retirada_nao_sai_para_entrega(cliente):
+    pedido_id = pedir(cliente).json()["id"]
+    status(cliente, pedido_id, "EM_PREPARO")
+    status(cliente, pedido_id, "PRONTO")
+    assert status(cliente, pedido_id, "SAIU_PARA_ENTREGA").status_code == 409
+
+
+# ---------- pagamento de demonstração ----------
+
+
+def test_cartao_guarda_so_bandeira_e_final(cliente):
+    cartao = {"forma": "cartao", "bandeira": "visa", "final": "4242"}
+    criado = pedir(cliente, pedido(("moqueca-peixe", 1), pagamento=cartao)).json()
+    assert criado["pagamento"] == cartao
+
+
+def test_numero_do_cartao_nunca_e_aceito(cliente):
+    """Campo extra é recusado: número, validade e CVV não têm como chegar à API."""
+    cartao = {"forma": "cartao", "bandeira": "visa", "final": "4242", "numero": "4242424242424242"}
+    assert pedir(cliente, pedido(("moqueca-peixe", 1), pagamento=cartao)).status_code == 422
+    cvv = {"forma": "cartao", "bandeira": "visa", "final": "4242", "cvv": "123"}
+    assert (
+        pedir(cliente, pedido(("moqueca-peixe", 1), pagamento=cvv), "chave-0002").status_code == 422
+    )
+
+
+def test_campos_de_pagamento_validados(cliente):
+    invalidos = [
+        {"forma": "cartao"},  # sem bandeira e final
+        {"forma": "cartao", "bandeira": "visa", "final": "42"},
+        {"forma": "boleto"},
+        {"forma": "pix", "final": "4242"},
+        {"forma": "pix", "troco_para_centavos": 20000},
+    ]
+    for n, pagamento in enumerate(invalidos):
+        corpo = pedido(("moqueca-peixe", 1), pagamento=pagamento)
+        assert pedir(cliente, corpo, f"chave-{n:04d}").status_code == 422, pagamento
+    sem_pagamento = pedido(("moqueca-peixe", 1))
+    del sem_pagamento["pagamento"]
+    assert pedir(cliente, sem_pagamento, "chave-sem").status_code == 422
+
+
+def test_troco_precisa_cobrir_o_total(cliente):
+    pouco = {"forma": "dinheiro", "troco_para_centavos": 10000}  # total R$ 139,90
+    resposta = pedir(cliente, pedido(("moqueca-peixe", 1), pagamento=pouco))
+    assert resposta.status_code == 422
+    assert resposta.json()["detail"] == "O troco precisa ser para um valor a partir de R$ 139,90."
+    certo = {"forma": "dinheiro", "troco_para_centavos": 15000}
+    criado = pedir(cliente, pedido(("moqueca-peixe", 1), pagamento=certo), "chave-0002").json()
+    assert criado["pagamento"] == certo
+    sem_troco = pedir(
+        cliente, pedido(("moqueca-peixe", 1), pagamento={"forma": "dinheiro"}), "chave-0003"
+    )
+    assert sem_troco.status_code == 202
+
+
 # ---------- cupom ----------
 
 
@@ -333,6 +402,7 @@ def test_relatorio_do_dia(cliente):
         "RECEBIDO": 1,
         "EM_PREPARO": 1,
         "PRONTO": 0,
+        "SAIU_PARA_ENTREGA": 0,
         "ENTREGUE": 0,
         "CANCELADO": 1,
     }

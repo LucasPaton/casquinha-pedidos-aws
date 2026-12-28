@@ -53,7 +53,11 @@ def main():
         sys.exit(f"não consegui definir o estoque ({status}): {corpo}")
 
     barreira = threading.Barrier(a.n)
-    corpo_pedido = {"itens": [{"item_id": a.item, "quantidade": 1}], "nome": "Carga"}
+    corpo_pedido = {
+        "itens": [{"item_id": a.item, "quantidade": 1}],
+        "nome": "Carga",
+        "pagamento": {"forma": "pix"},
+    }
 
     def um_pedido(n):
         cabecalhos = identidade(a.token_cliente, f"cliente-carga-{n}", "cliente")

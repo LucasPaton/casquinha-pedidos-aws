@@ -6,22 +6,27 @@ from zoneinfo import ZoneInfo
 
 from app import config
 
-RECEBIDO, EM_PREPARO, PRONTO, ENTREGUE, CANCELADO = (
+RECEBIDO, EM_PREPARO, PRONTO, SAIU_PARA_ENTREGA, ENTREGUE, CANCELADO = (
     "RECEBIDO",
     "EM_PREPARO",
     "PRONTO",
+    "SAIU_PARA_ENTREGA",
     "ENTREGUE",
     "CANCELADO",
 )
-STATUS = (RECEBIDO, EM_PREPARO, PRONTO, ENTREGUE, CANCELADO)
+STATUS = (RECEBIDO, EM_PREPARO, PRONTO, SAIU_PARA_ENTREGA, ENTREGUE, CANCELADO)
 
-# Máquina de estados: de onde se pode ir para onde. Tudo fora daqui é recusado.
-TRANSICOES = {
+# Máquina de estados: de onde se pode ir para onde, por tipo de pedido. Tudo fora daqui é
+# recusado. Na entrega, o pedido pronto passa por "saiu para entrega"; na retirada, não.
+_COMUM = {
     RECEBIDO: {EM_PREPARO, CANCELADO},
     EM_PREPARO: {PRONTO, CANCELADO},
-    PRONTO: {ENTREGUE},
     ENTREGUE: set(),
     CANCELADO: set(),
+}
+TRANSICOES = {
+    "retirada": {**_COMUM, PRONTO: {ENTREGUE}, SAIU_PARA_ENTREGA: set()},
+    "entrega": {**_COMUM, PRONTO: {SAIU_PARA_ENTREGA}, SAIU_PARA_ENTREGA: {ENTREGUE}},
 }
 # O cliente só cancela enquanto a cozinha não começou.
 CLIENTE_CANCELA_EM = {RECEBIDO}
@@ -55,8 +60,21 @@ def descricao_horario():
     return f"{texto}, exceto {', '.join(fechados)}" if fechados else f"{texto}, todos os dias"
 
 
-def pode_mudar(atual, novo):
-    return novo in TRANSICOES[atual]
+def pode_mudar(atual, novo, tipo="retirada"):
+    return novo in TRANSICOES[tipo][atual]
+
+
+def _intervalo(texto):
+    minimo, maximo = (int(m) for m in texto.split("-"))
+    return [minimo, maximo]
+
+
+def previsao_minutos():
+    """Tempo estimado (mínimo e máximo, em minutos) por tipo de pedido. Vem da configuração."""
+    return {
+        "retirada": _intervalo(config.PREVISAO_RETIRADA),
+        "entrega": _intervalo(config.PREVISAO_ENTREGA),
+    }
 
 
 def valores(subtotal, tipo, percentual_cupom=0):

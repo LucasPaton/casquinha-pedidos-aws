@@ -38,6 +38,7 @@ def test_loja_informa_horario_minimo_e_taxa(cliente):
         "horario": "das 11:00 às 23:00, exceto segunda",
         "pedido_minimo_centavos": 3000,
         "taxa_entrega_centavos": 800,
+        "previsao_minutos": {"retirada": [20, 30], "entrega": [40, 55]},
     }
 
 

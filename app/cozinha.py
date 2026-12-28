@@ -44,6 +44,14 @@ def gerar_comprovante(pedido):
         if pedido.get("tipo") == "entrega"
         else "Retirada no balcão"
     )
+    pagamento = pedido.get("pagamento") or {}
+    forma = {"cartao": "Cartão", "pix": "Pix", "dinheiro": "Dinheiro"}.get(
+        pagamento.get("forma"), "—"
+    )
+    if pagamento.get("final"):
+        forma += f" {escape(pagamento['bandeira'])} final {escape(pagamento['final'])}"
+    if pagamento.get("troco_para_centavos"):
+        forma += f" (troco para {reais(pagamento['troco_para_centavos'])})"
     return f"""<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Comprovante {pedido["id"][:8]}</title>
 <style>body{{font-family:system-ui,sans-serif;max-width:420px;margin:2rem auto;color:#0b2a3c}}
@@ -53,6 +61,7 @@ tfoot td{{border-top:1px solid #ccc;font-weight:700}}</style></head>
 <p>{escape(pedido.get("nome") or "")} · {entrega}</p>
 <table><tbody>{linhas}{extras}</tbody>
 <tfoot><tr><td>Total</td><td>{reais(pedido["total_centavos"])}</td></tr></tfoot></table>
+<p>Pagamento: {forma} · demonstração, nada foi cobrado.</p>
 <p>Pedido fictício de demonstração.</p></body></html>
 """
 
