@@ -1,0 +1,43 @@
+import { createContext, useContext, useEffect, useRef } from "react";
+import type { Api, Status } from "./api";
+import type { Config, Sessao } from "./auth";
+
+export type Contexto = {
+  config: Config;
+  sessao: Sessao | null;
+  api: Api;
+  ir: (rota: string) => void;
+  entrar: (voltarPara: string) => void;
+};
+
+export const AppContexto = createContext<Contexto>(null!);
+export const useApp = () => useContext(AppContexto);
+
+export const ROTULO_STATUS: Record<Status, string> = {
+  RECEBIDO: "Recebido",
+  EM_PREPARO: "Em preparo",
+  PRONTO: "Pronto",
+  ENTREGUE: "Entregue",
+  CANCELADO: "Cancelado",
+};
+
+/** Roda `tarefa` agora e a cada `ms` enquanto `ativo`; pausa com a aba escondida. */
+export function useIntervalo(tarefa: () => void, ms: number, ativo = true) {
+  const atual = useRef(tarefa);
+  atual.current = tarefa;
+  useEffect(() => {
+    if (!ativo) return;
+    atual.current();
+    const id = setInterval(() => document.visibilityState === "visible" && atual.current(), ms);
+    return () => clearInterval(id);
+  }, [ms, ativo]);
+}
+
+export const codigoPedido = (id: string) => id.slice(0, 6).toUpperCase();
+
+export const hora = (iso: string) =>
+  new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+
+export function minutosDesde(iso: string) {
+  return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+}
