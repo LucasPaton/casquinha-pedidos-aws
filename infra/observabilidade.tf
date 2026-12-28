@@ -64,16 +64,16 @@ resource "aws_cloudwatch_dashboard" "painel" {
   dashboard_body = jsonencode({
     widgets = [
       {
-        type       = "metric"
-        x          = 0
-        y          = 0
-        width      = 12
-        height     = 6
+        type   = "metric"
+        x      = 0
+        y      = 0
+        width  = 12
+        height = 6
         properties = {
-          title   = "Pedidos criados e prontos"
-          region  = var.regiao
-          stat    = "Sum"
-          period  = 300
+          title  = "Pedidos criados e prontos"
+          region = var.regiao
+          stat   = "Sum"
+          period = 300
           metrics = [
             ["Casquinha", "PedidosCriados", "service", var.projeto],
             ["Casquinha", "PedidosProntos", "service", var.projeto],
@@ -82,16 +82,16 @@ resource "aws_cloudwatch_dashboard" "painel" {
         }
       },
       {
-        type       = "metric"
-        x          = 12
-        y          = 0
-        width      = 12
-        height     = 6
+        type   = "metric"
+        x      = 12
+        y      = 0
+        width  = 12
+        height = 6
         properties = {
-          title   = "Fila e DLQ"
-          region  = var.regiao
-          stat    = "Maximum"
-          period  = 300
+          title  = "Fila e DLQ"
+          region = var.regiao
+          stat   = "Maximum"
+          period = 300
           metrics = [
             ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", aws_sqs_queue.pedidos.name],
             ["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", aws_sqs_queue.dlq.name],
@@ -99,15 +99,15 @@ resource "aws_cloudwatch_dashboard" "painel" {
         }
       },
       {
-        type       = "metric"
-        x          = 0
-        y          = 6
-        width      = 12
-        height     = 6
+        type   = "metric"
+        x      = 0
+        y      = 6
+        width  = 12
+        height = 6
         properties = {
-          title   = "Latência da API (p50 e p90, ms)"
-          region  = var.regiao
-          period  = 300
+          title  = "Latência da API (p50 e p90, ms)"
+          region = var.regiao
+          period = 300
           metrics = [
             ["AWS/ApiGateway", "Latency", "ApiId", aws_apigatewayv2_api.http.id, "Stage", "$default", { stat = "p50" }],
             ["AWS/ApiGateway", "Latency", "ApiId", aws_apigatewayv2_api.http.id, "Stage", "$default", { stat = "p90" }],
@@ -115,16 +115,16 @@ resource "aws_cloudwatch_dashboard" "painel" {
         }
       },
       {
-        type       = "metric"
-        x          = 12
-        y          = 6
-        width      = 12
-        height     = 6
+        type   = "metric"
+        x      = 12
+        y      = 6
+        width  = 12
+        height = 6
         properties = {
-          title   = "Erros das Lambdas"
-          region  = var.regiao
-          stat    = "Sum"
-          period  = 300
+          title  = "Erros das Lambdas"
+          region = var.regiao
+          stat   = "Sum"
+          period = 300
           metrics = [
             for nome, _ in local.funcoes :
             ["AWS/Lambda", "Errors", "FunctionName", aws_lambda_function.funcao[nome].function_name]

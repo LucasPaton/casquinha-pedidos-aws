@@ -116,7 +116,7 @@ resource "aws_apigatewayv2_stage" "padrao" {
 
   access_log_settings {
     destination_arn = aws_cloudwatch_log_group.api_acesso.arn
-    format          = jsonencode({
+    format = jsonencode({
       requestId = "$context.requestId"
       ip        = "$context.identity.sourceIp"
       rota      = "$context.routeKey"

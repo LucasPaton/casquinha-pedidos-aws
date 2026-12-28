@@ -115,7 +115,7 @@ resource "aws_s3_bucket_policy" "comprovantes" {
   depends_on = [aws_s3_bucket_public_access_block.comprovantes]
 
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Sid       = "SomenteHTTPS"
       Effect    = "Deny"

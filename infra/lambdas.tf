@@ -80,7 +80,7 @@ resource "aws_iam_role" "funcao" {
   name     = "${var.projeto}-${each.key}"
 
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
       Principal = { Service = "lambda.amazonaws.com" }
@@ -95,7 +95,7 @@ resource "aws_iam_role_policy" "funcao" {
   role     = aws_iam_role.funcao[each.key].id
 
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = concat(local.permissoes[each.key], [
       {
         Effect   = "Allow"

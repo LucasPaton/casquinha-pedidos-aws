@@ -13,7 +13,7 @@ resource "aws_iam_role" "deploy" {
   name = "github-deploy-${var.projeto}"
 
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
       Principal = { Federated = aws_iam_openid_connect_provider.github.arn }
@@ -33,21 +33,21 @@ resource "aws_iam_role_policy" "deploy" {
   role = aws_iam_role.deploy.id
 
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [
       {
-        Sid      = "EstadoDoTerraform"
-        Effect   = "Allow"
-        Action   = ["s3:ListBucket", "s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+        Sid    = "EstadoDoTerraform"
+        Effect = "Allow"
+        Action = ["s3:ListBucket", "s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
         Resource = [
           "arn:aws:s3:::${var.bucket_estado}",
           "arn:aws:s3:::${var.bucket_estado}/*",
         ]
       },
       {
-        Sid      = "RecursosDoProjeto"
-        Effect   = "Allow"
-        Action   = ["lambda:*", "dynamodb:*", "sqs:*", "s3:*", "sns:*", "logs:*"]
+        Sid    = "RecursosDoProjeto"
+        Effect = "Allow"
+        Action = ["lambda:*", "dynamodb:*", "sqs:*", "s3:*", "sns:*", "logs:*"]
         Resource = [
           "arn:aws:lambda:${var.regiao}:${local.conta}:function:${var.projeto}-*",
           "arn:aws:dynamodb:${var.regiao}:${local.conta}:table/${var.projeto}",
