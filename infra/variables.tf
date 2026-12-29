@@ -66,3 +66,9 @@ variable "previsao_entrega" {
   type        = string
   default     = "40-55"
 }
+
+variable "senha_demo" {
+  description = "Senha das contas públicas de demonstração (vai no README; não é segredo)"
+  type        = string
+  default     = "Casquinha2026"
+}

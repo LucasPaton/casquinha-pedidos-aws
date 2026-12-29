@@ -49,3 +49,28 @@ export const hora = (iso: string) =>
 export function minutosDesde(iso: string) {
   return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
 }
+
+// Contas públicas de demonstração (infra/demo.tf). Só aparecem no site da AWS e sem ninguém logado.
+const CONTAS_DEMO = [
+  ["Cliente", "cliente@example.com"],
+  ["Cozinha", "cozinha@example.com"],
+  ["Gerente", "gerente@example.com"],
+];
+
+export function ContasDemo() {
+  const { config, sessao } = useApp();
+  if (config.auth !== "cognito" || sessao) return null;
+  return (
+    <div className="aviso demo contas-demo">
+      <strong>Quer testar tudo?</strong> Entre com uma destas contas (senha <code>Casquinha2026</code>):
+      <ul>
+        {CONTAS_DEMO.map(([papel, email]) => (
+          <li key={email}>
+            {papel}: <code>{email}</code>
+          </li>
+        ))}
+      </ul>
+      Ou crie a sua com seu e-mail: ela entra como cliente.
+    </div>
+  );
+}

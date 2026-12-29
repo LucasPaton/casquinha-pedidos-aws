@@ -29,8 +29,10 @@ resource "aws_cognito_user_pool_client" "app" {
   # Cliente público (SPA): sem segredo; o navegador usa authorization code + PKCE.
   generate_secret               = false
   prevent_user_existence_errors = "ENABLED"
-  # USER_PASSWORD_AUTH fica para gerar token de teste pela CLI (scripts/carga.py).
-  explicit_auth_flows   = ["ALLOW_USER_SRP_AUTH", "ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
+  # Login só pela tela do Cognito. Sem USER_PASSWORD/SRP, ninguém troca a senha nem apaga as
+  # contas públicas de demonstração por fora: os tokens da tela não têm o escopo
+  # aws.cognito.signin.user.admin, que essas operações exigem.
+  explicit_auth_flows   = ["ALLOW_REFRESH_TOKEN_AUTH"]
   access_token_validity = 60
   id_token_validity     = 60
   token_validity_units {

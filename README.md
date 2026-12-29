@@ -22,7 +22,27 @@ funcionamento, estoque do dia que **nunca vende a mesma última unidade duas vez
 DynamoDB), cupom com limite de usos, pedido mínimo, taxa de entrega e uma máquina de estados que
 devolve o estoque quando o pedido é cancelado.
 
-**[Telas](#telas) · [O que demonstra](#o-que-o-projeto-demonstra) · [Regras de negócio](#regras-de-negócio) · [Arquitetura](#arquitetura) · [Testar em 1 minuto](#testar-em-1-minuto) · [Custo](#custo) · [Deploy](#deploy-na-aws)**
+**[Experimente](#experimente) · [Telas](#telas) · [O que demonstra](#o-que-o-projeto-demonstra) · [Regras de negócio](#regras-de-negócio) · [Arquitetura](#arquitetura) · [Testar em 1 minuto](#testar-em-1-minuto) · [Custo](#custo) · [Deploy](#deploy-na-aws)**
+
+## Experimente
+
+**[Abrir o site](https://d388yo78c0c7yd.cloudfront.net)** e entrar com uma das contas de demonstração
+(senha de todas: `Casquinha2026`):
+
+| Perfil | E-mail | O que dá para ver |
+|---|---|---|
+| Cliente | `cliente@example.com` | Fazer pedido (cartão de teste 4242, Pix ou dinheiro) e acompanhar |
+| Cozinha | `cozinha@example.com` | Fila do dia e avançar os pedidos |
+| Gerente | `gerente@example.com` | Fechamento, mais vendidos, estoque do dia e a cozinha |
+
+Também dá para criar a sua conta com o seu e-mail (com verificação); ela entra como cliente.
+No horário de funcionamento, pedidos fictícios chegam e andam na cozinha a cada 10 minutos, então
+a fila sempre tem pedidos em vários status. Nada é cobrado: o restaurante é fictício.
+
+**Para não estragar a vitrine de ninguém:** as contas só mexem no restaurante (pedidos, status e
+estoque do dia, que volta sozinho à meia-noite), nunca na AWS nem no código. Os e-mails são do
+domínio reservado `example.com`, então "esqueci a senha" não chega a ninguém, e o login só existe pela
+tela do Cognito, cujos tokens não têm permissão para trocar a senha ou apagar a conta.
 
 ## Telas
 
@@ -58,7 +78,7 @@ Vitrine em `web/icones.html` no modo de desenvolvimento.
 | **IaC** | Tudo em Terraform (`infra/`): API, Lambdas, banco, filas, site, login, alarmes, orçamento e o cardápio |
 | **CI/CD** | GitHub Actions: ruff, pytest, Vitest, build do front e `terraform validate` a cada push; deploy por OIDC, sem chave da AWS no GitHub |
 | **Observabilidade** | Powertools (logs JSON, métricas EMF, X-Ray), painel e alarmes no CloudWatch com e-mail pelo SNS |
-| **Testes** | 92 testes em Python com `moto` (regras, corridas simuladas, handlers reais das Lambdas) + 15 do front com Vitest + teste de carga |
+| **Testes** | 93 testes em Python com `moto` (regras, corridas simuladas, handlers reais das Lambdas) + 15 do front com Vitest + teste de carga |
 
 ## Regras de negócio
 
@@ -162,7 +182,7 @@ Requisitos: Python 3.12 e Node 22. Não precisa de conta na AWS nem de Docker.
 git clone https://github.com/LucasPaton/casquinha-pedidos-aws.git && cd casquinha-pedidos-aws
 python -m venv .venv && . .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
-pytest                                                # 92 testes, AWS simulada com moto
+pytest                                                # 93 testes, AWS simulada com moto
 (cd web && npm ci && npm test)                        # 15 testes do front
 ```
 
@@ -198,6 +218,7 @@ Pensado para a conta no plano gratuito: **~US$ 0 por mês**, podendo ficar no ar
 | S3 | site de ~260 KB; comprovantes expiram em 7 dias |
 | SQS, SNS, Cognito | volumes de demonstração ficam no nível gratuito (Cognito: 10 mil usuários ativos/mês) |
 | CloudWatch | logs com retenção de 7 dias, 4 alarmes e 1 painel dentro do gratuito |
+| EventBridge + Lambda `demo` | movimento a cada 10 min: ~4.300 execuções e ~20 mil gravações no DynamoDB por mês, centavos no pior caso |
 
 **O que foi evitado de propósito:** NAT Gateway, ALB, RDS/Aurora, Lambdas dentro de VPC, WAF,
 EKS e Fargate. Um orçamento no Terraform (`include_credit = false`) avisa por e-mail no primeiro
@@ -221,7 +242,7 @@ centavo de gasto real, e a cozinha consome a fila com no máximo 2 execuções e
    `sensitive`, então ele não aparece nos logs públicos.
 5. Confirmar a inscrição do SNS no e-mail e, pelo console do Cognito, colocar os usuários da equipe
    nos grupos `cozinha` e `gerente`. O cliente se cadastra sozinho pela tela de login.
-6. Opcional: uma semana de pedidos fictícios para a gerência ter o que mostrar (o fechamento tem
+6. As contas de demonstração e o movimento a cada 10 minutos vêm do `infra/demo.tf`. Opcional: uma semana de pedidos fictícios para a gerência ter o que mostrar (o fechamento tem
    seletor de dia). Usa as mesmas regras da API e pode rodar de novo sem duplicar:
    `PYTHONPATH=build/pacote:. TABELA=casquinha python scripts/demo.py --dias 6`.
 

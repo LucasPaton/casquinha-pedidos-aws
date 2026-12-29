@@ -17,6 +17,10 @@ locals {
       handler = "app.cozinha.handler"
       timeout = 30
     }
+    demo = {
+      handler = "app.demo.handler"
+      timeout = 30
+    }
   }
 
   ambiente_comum = {
@@ -58,6 +62,17 @@ locals {
         Effect   = "Allow"
         Action   = "s3:GetObject"
         Resource = "${aws_s3_bucket.comprovantes.arn}/comprovantes/*"
+      },
+    ]
+    # Movimento de demonstração (app/demo.py): só a tabela, sem fila e sem bucket.
+    demo = [
+      {
+        Effect = "Allow"
+        Action = [
+          "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem",
+          "dynamodb:ConditionCheckItem", "dynamodb:Query",
+        ]
+        Resource = [aws_dynamodb_table.principal.arn, "${aws_dynamodb_table.principal.arn}/index/GSI1"]
       },
     ]
     cozinha = [

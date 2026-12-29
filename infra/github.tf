@@ -69,6 +69,7 @@ resource "aws_iam_role_policy" "deploy" {
           "cloudfront:*", # distribuição, OAC e políticas gerenciadas (ARN só existe depois de criar)
           "cloudwatch:*",
           "budgets:*",
+          "events:*", # regra que agenda o movimento de demonstração
           "lambda:CreateEventSourceMapping",
           "lambda:GetEventSourceMapping",
           "lambda:UpdateEventSourceMapping",

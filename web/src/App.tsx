@@ -3,7 +3,7 @@ import { Acompanhar } from "./Acompanhar";
 import { criarApi } from "./api";
 import { entrarCognito, PERFIS_LOCAIS, sair, salvarSessao, sessaoAtual, type Config } from "./auth";
 import { Cardapio } from "./Cardapio";
-import { AppContexto, useApp, type Contexto } from "./comum";
+import { AppContexto, ContasDemo, useApp, type Contexto } from "./comum";
 import { Cozinha } from "./Cozinha";
 import { Gerente } from "./Gerente";
 import { IconePerfil } from "./Icones";
@@ -94,6 +94,7 @@ function Restrita({ grupo, children }: { grupo: string; children: ReactNode }) {
     <section className="cartao vazio">
       <h1>Área da equipe</h1>
       <p>{sessao ? `Seu usuário não está no grupo "${grupo}".` : "Entre com um usuário da equipe para continuar."}</p>
+      <ContasDemo />
       {!sessao && <button className="botao" onClick={() => entrar(location.hash.slice(1))}>Entrar</button>}
     </section>
   );

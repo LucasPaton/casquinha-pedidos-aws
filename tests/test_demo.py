@@ -19,3 +19,26 @@ def test_demo_semeia_dias_fechados_e_respeita_o_minimo(aws, relogio, monkeypatch
     antes = len(dados.pedidos_do_dia("2026-12-27"))
     demo.main()
     assert len(dados.pedidos_do_dia("2026-12-27")) == antes
+
+
+def test_movimento_anda_so_pedidos_demo_e_respeita_o_horario(aws, relogio):
+    import random
+    from datetime import datetime
+
+    from app import demo
+    from tests.conftest import FUSO, pedido
+
+    corpo = {**pedido(), "itens": [("casquinha-siri", 3)]}
+    real, _ = dados.criar_pedido("cliente-de-verdade", corpo, "k1")
+    sorteio = random.Random(7)
+    for _ in range(12):
+        demo.movimentar(sorteio)
+    hoje = dados.pedidos_do_dia("2026-12-30")
+    demos = [p for p in hoje if p["cliente"].startswith("demo-")]
+    assert len(demos) >= 5
+    assert len({p["status"] for p in demos}) >= 3  # a fila fica variada, não só "entregue"
+    assert dados.obter_pedido(real["id"])["status"] == "RECEBIDO"
+
+    relogio.ajustar(datetime(2026, 12, 30, 3, 0, tzinfo=FUSO))  # madrugada: loja fechada
+    assert demo.movimentar(sorteio) == {"aberto": False}
+    assert len(dados.pedidos_do_dia("2026-12-30")) == len(hoje)

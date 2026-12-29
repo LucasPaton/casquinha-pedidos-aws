@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { alterar, itensDoPedido, reais, resumo, type Carrinho, type Item, type Loja, type Tipo } from "./carrinho";
-import { codigoPedido, useApp } from "./comum";
+import { codigoPedido, ContasDemo, useApp } from "./comum";
 import { IconeCategoria, IconeItem, Pimenta } from "./Icones";
 import { Mascote } from "./Ilustracoes";
 import { Pagamento, type EstadoPagamento } from "./EtapaPagamento";
@@ -50,6 +50,7 @@ export function Cardapio() {
             <span className="ponto" aria-hidden="true" />
             {loja.aberto ? "Aberto agora" : "Fechado agora"} · {loja.horario}
           </p>
+          <ContasDemo />
           {recentes.length > 0 && (
             <p className="recentes">
               Seus pedidos:{" "}

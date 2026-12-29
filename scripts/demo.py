@@ -14,75 +14,9 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from app import config, dados, regras
+from app.demo import novo_pedido
 
 FUSO = ZoneInfo(config.FUSO)
-
-NOMES = [
-    "Marina",
-    "Rafael",
-    "Bia",
-    "João Pedro",
-    "Léo",
-    "Carla",
-    "Tonho",
-    "Juliana",
-    "Diego",
-    "Fernanda",
-    "Seu Zé",
-    "Patrícia",
-    "Gabriel",
-    "Larissa",
-    "Thiago",
-    "Aline",
-    "Vitor",
-    "Renata",
-    "Bruno",
-    "Camila",
-    "Otávio",
-    "Lívia",
-    "Caio",
-    "Helena",
-]
-RUAS = [
-    "Rua Aleixo Netto",
-    "Av. Saturnino de Brito",
-    "Rua Joaquim Lírio",
-    "Av. Rio Branco",
-    "Rua Chapot Presvot",
-    "Rua Moacir Avidos",
-    "Av. Desembargador Santos Neves",
-]
-BAIRROS = [
-    "Praia do Canto",
-    "Praia do Suá",
-    "Santa Lúcia",
-    "Jardim da Penha",
-    "Mata da Praia",
-    "Bento Ferreira",
-]
-OBS = [
-    "Pirão à parte",
-    "Sem coentro",
-    "Caprichar na farofa",
-    "Sem cebola no vinagrete",
-    "Talheres, por favor",
-]
-
-# Peso de cada item: moquecas e casquinha puxam a fila, como num restaurante de verdade.
-PESOS = {
-    "casquinha-siri": 9,
-    "bolinho-bacalhau": 6,
-    "moqueca-peixe": 8,
-    "moqueca-camarao": 7,
-    "moqueca-mista": 6,
-    "moqueca-individual": 5,
-    "torta-capixaba": 3,
-    "isca-peixe": 5,
-    "camarao-alho": 4,
-    "suco-caju": 6,
-    "agua-coco": 5,
-    "refrigerante": 4,
-}
 
 
 def pedidos_do_dia(sorteio, dia):
@@ -97,48 +31,12 @@ def pedidos_do_dia(sorteio, dia):
     return sorted(horarios)
 
 
-def montar(sorteio, cardapio):
-    ids = [i for i in cardapio if i in PESOS] + [i for i in cardapio if i not in PESOS]
-    pesos = [PESOS.get(i, 1) for i in ids]
-    while True:
-        escolhidos = sorteio.choices(ids, weights=pesos, k=sorteio.randint(1, 4))
-        itens = [(i, sorteio.choice([1, 1, 1, 2])) for i in dict.fromkeys(escolhidos)]
-        if (
-            sum(cardapio[i]["preco_centavos"] * q for i, q in itens)
-            >= config.PEDIDO_MINIMO_CENTAVOS
-        ):
-            return itens
-
-
-def pagamento(sorteio):
-    forma = sorteio.choices(["cartao", "pix", "dinheiro"], weights=[6, 5, 2])[0]
-    if forma == "cartao":
-        return {
-            "forma": "cartao",
-            "bandeira": sorteio.choice(["visa", "mastercard", "elo"]),
-            "final": "4242",
-        }
-    return {"forma": forma}
-
-
 def semear_dia(semente, dia, cardapio):
     sorteio = random.Random(f"{semente}-{dia}")
     criados = 0
     for n, momento in enumerate(pedidos_do_dia(sorteio, dia)):
-        entrega = sorteio.random() < 0.55
-        pedido = {
-            "itens": montar(sorteio, cardapio),
-            "tipo": "entrega" if entrega else "retirada",
-            "endereco": (
-                f"{sorteio.choice(RUAS)}, {sorteio.randint(10, 1500)}, {sorteio.choice(BAIRROS)}"
-                if entrega
-                else None
-            ),
-            "nome": sorteio.choice(NOMES),
-            "observacao": sorteio.choice(OBS) if sorteio.random() < 0.25 else None,
-            "cupom": "BEMVINDO10" if sorteio.random() < 0.15 else None,
-            "pagamento": pagamento(sorteio),
-        }
+        pedido = novo_pedido(sorteio, cardapio)
+        entrega = pedido["tipo"] == "entrega"
         regras.agora = lambda m=momento: m  # o relógio da loja volta para esse horário
         cliente = f"demo-{sorteio.randint(1, 60):02d}"
         cancelar = sorteio.random() < 0.06  # sorteado antes de gravar: rodar de novo não desalinha

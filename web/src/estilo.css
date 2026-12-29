@@ -260,6 +260,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1rem 6rem; outline: no
 .pagamento { min-width: 0; border: 0; padding: 0; margin: 0.25rem 0 0.75rem; }
 .pagamento legend { font-weight: 700; margin-bottom: 0.4rem; }
 .aviso.demo { background: #eef2ff; border-color: #a5b4fc; color: #312e81; font-size: 0.88rem; }
+.contas-demo { max-width: 30rem; }
+.contas-demo ul { margin: 0.4rem 0; padding-left: 1.1rem; }
 .formas { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0; }
 .formas label { flex: 1 1 auto; display: flex; align-items: center; gap: 0.35rem; border: 1px solid var(--linha); border-radius: 10px; padding: 0.45rem 0.6rem; cursor: pointer; font-size: 0.88rem; }
 .formas label.ativa { border-color: var(--laranja-forte); background: var(--areia); }
