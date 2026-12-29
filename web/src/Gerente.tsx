@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Relatorio, Status } from "./api";
 import { reais, type Item } from "./carrinho";
 import { ROTULO_STATUS, useApp, useIntervalo } from "./comum";
@@ -10,13 +10,15 @@ export function Gerente() {
   const [relatorio, setRelatorio] = useState<Relatorio | null>(null);
   const [cardapio, setCardapio] = useState<Item[] | null>(null);
   const [erro, setErro] = useState("");
+  const [diaEscolhido, setDiaEscolhido] = useState(""); // "" = hoje
 
   const atualizar = () =>
-    Promise.all([api.relatorio(), api.cardapio()]).then(
+    Promise.all([api.relatorio(diaEscolhido || undefined), api.cardapio()]).then(
       ([r, c]) => { setRelatorio(r); setCardapio(c); },
       (e) => setErro(e.message),
     );
   useIntervalo(atualizar, 10000);
+  useEffect(() => { if (relatorio) atualizar(); }, [diaEscolhido]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function estoque(item: Item, quantidade: number | null) {
     setErro("");
@@ -32,7 +34,15 @@ export function Gerente() {
     <section className="painel">
       <div className="painel-topo">
         <h1>Gerência</h1>
-        <p className="mudo">Fechamento de {dia}</p>
+        <p className="mudo">
+          Fechamento de {dia}{" "}
+          <input
+            type="date"
+            aria-label="Escolher o dia do fechamento"
+            value={relatorio.dia}
+            onChange={(e) => setDiaEscolhido(e.target.value)}
+          />
+        </p>
       </div>
       {erro && <p className="aviso erro" role="alert">{erro}</p>}
 

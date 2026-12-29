@@ -71,7 +71,7 @@ export function criarApi(config: Config, sessao: Sessao | null) {
       quantidade === null
         ? chamar(`/gerente/estoque/${id}`, "DELETE")
         : chamar(`/gerente/estoque/${id}`, "PUT", { quantidade }),
-    relatorio: () => chamar<Relatorio>("/gerente/relatorio"),
+    relatorio: (dia?: string) => chamar<Relatorio>(`/gerente/relatorio${dia ? `?dia=${dia}` : ""}`),
   };
 }
 
