@@ -126,8 +126,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1rem 6rem; outline: no
 .contador output { min-width: 1.6rem; text-align: center; font-weight: 700; }
 
 /* carrinho */
-.carrinho { position: sticky; top: 76px; }
-.sacola { background: var(--papel); border-radius: var(--raio); box-shadow: var(--sombra); padding: 1.25rem; max-height: calc(100vh - 96px); overflow-y: auto; }
+.carrinho { position: sticky; top: 124px; }
+.sacola { background: var(--papel); border-radius: var(--raio); box-shadow: var(--sombra); padding: 1.25rem; max-height: calc(100vh - 140px); overflow-y: auto; }
 .sacola-topo { display: flex; justify-content: space-between; align-items: baseline; }
 .fechar { display: none; }
 .linhas { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.6rem; }
