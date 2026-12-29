@@ -29,6 +29,9 @@ export function Cardapio() {
     Promise.all([api.cardapio(), api.loja()])
       .then(([c, l]) => { setCardapio(c); setLoja(l); })
       .catch((e) => setErro(e.message));
+    // Quem deixa a página aberta na virada do horário vê a loja abrir/fechar sem recarregar.
+    const t = setInterval(() => api.loja().then(setLoja, () => {}), 60_000);
+    return () => clearInterval(t);
   }, [api]);
 
   useEffect(() => localStorage.setItem("casquinha.carrinho", JSON.stringify(carrinho)), [carrinho]);
@@ -149,7 +152,8 @@ function Sacola({ cardapio, loja, carrinho, setCarrinho, fechar }: {
 }) {
   const { api, sessao, entrar, ir } = useApp();
   const [tipo, setTipo] = useState<Tipo>("retirada");
-  const [nome, setNome] = useState(sessao?.nome ?? "");
+  // O Cognito manda o e-mail como nome quando a conta não tem nome: aí o campo começa vazio.
+  const [nome, setNome] = useState(sessao?.nome && !sessao.nome.includes("@") ? sessao.nome : "");
   const [endereco, setEndereco] = useState("");
   const [observacao, setObservacao] = useState("");
   const [cupom, setCupom] = useState("");
@@ -218,6 +222,12 @@ function Sacola({ cardapio, loja, carrinho, setCarrinho, fechar }: {
             ))}
           </ul>
 
+          {!loja.aberto ? (
+            <div className="loja-fechada" role="status">
+              <strong>Estamos fechados agora</strong>
+              <p>Funcionamos {loja.horario}. Seu carrinho fica guardado: volte nesse horário para pagar e enviar o pedido.</p>
+            </div>
+          ) : (<>
           <fieldset className="tipo">
             <legend>Como você quer receber?</legend>
             <label><input type="radio" name="tipo" checked={tipo === "retirada"} onChange={() => setTipo("retirada")} /> Retirar no balcão <small>sem taxa</small></label>
@@ -248,13 +258,13 @@ function Sacola({ cardapio, loja, carrinho, setCarrinho, fechar }: {
             <div className="total"><dt>Total</dt><dd>{reais(r.total)}</dd></div>
           </dl>
           {r.faltaParaMinimo > 0 && <p className="aviso">Faltam {reais(r.faltaParaMinimo)} para o pedido mínimo.</p>}
-          {!loja.aberto && <p className="aviso">Estamos fechados agora. Funcionamos {loja.horario}.</p>}
           {pagamentoPendente && <p className="aviso">{pagamentoPendente}</p>}
           {erro && <p className="aviso erro" role="alert">{erro}</p>}
           <button className="botao largo" disabled={enviando || r.faltaParaMinimo > 0 || !loja.aberto || !!pagamentoPendente}>
             {enviando ? "Enviando…" : !sessao ? "Entrar para pedir" : cupom ? "Fazer pedido" : `Fazer pedido · ${reais(r.total)}`}
           </button>
           <p className="mudo pequeno">O valor final é calculado pelo restaurante a partir do cardápio.</p>
+          </>)}
         </>
       )}
     </form>
