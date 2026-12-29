@@ -198,8 +198,10 @@ main { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1rem 6rem; outline: no
 .comanda header { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.9rem; }
 .comanda header strong { font-size: 1.1rem; }
 .atrasado { color: var(--vermelho); font-weight: 700; }
-.comanda-cliente { margin: 0.2rem 0; font-weight: 600; }
-.comanda-itens { margin: 0.4rem 0; padding-left: 1rem; }
+.comanda-cliente { margin: 0.2rem 0; font-weight: 600; font-size: 0.9rem; color: var(--mudo); border-top: 1px dashed var(--linha); padding-top: 0.45rem; }
+.comanda-itens { list-style: none; margin: 0.6rem 0; padding: 0; display: grid; gap: 0.35rem; }
+.comanda-itens li { display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; font-weight: 800; color: var(--tinta); line-height: 1.25; }
+.comanda-itens .qtd { flex: none; min-width: 2.2rem; text-align: center; background: var(--laranja-forte); color: #fff; border-radius: 999px; padding: 0.1rem 0.45rem; font-size: 0.9rem; }
 .comanda-obs { background: #fffbeb; border-left: 3px solid #f59e0b; padding: 0.25rem 0.5rem; margin: 0.4rem 0; font-size: 0.9rem; }
 
 .numeros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1rem; }

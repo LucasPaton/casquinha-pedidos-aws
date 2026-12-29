@@ -56,12 +56,12 @@ export function Cozinha() {
                         <strong>#{codigoPedido(p.id)}</strong>
                         <span className={minutos >= 30 && (coluna === "RECEBIDO" || coluna === "EM_PREPARO") ? "atrasado" : "mudo"}>{hora(p.criado_em)} · há {minutos} min</span>
                       </header>
+                      <ul className="comanda-itens">
+                        {p.itens.map((i) => <li key={i.id}><span className="qtd">{i.quantidade}×</span> {i.nome}</li>)}
+                      </ul>
                       <p className="comanda-cliente">{p.nome} · {p.tipo === "entrega" ? "Entrega" : "Retirada"}</p>
                       <p className="mudo pequeno comanda-pagamento">{descreverPagamento(p)}</p>
                       {p.tipo === "entrega" && coluna !== "RECEBIDO" && <p className="pequeno">{p.endereco}</p>}
-                      <ul className="comanda-itens">
-                        {p.itens.map((i) => <li key={i.id}><b>{i.quantidade}×</b> {i.nome}</li>)}
-                      </ul>
                       {p.observacao && <p className="comanda-obs">Obs.: {p.observacao}</p>}
                       <div className="acoes">
                         <button className="botao pequeno" disabled={ocupado === p.id} onClick={() => mudar(p, seguinte)}>{rotulo}</button>
