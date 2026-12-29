@@ -97,7 +97,7 @@ def _mudar_status(pedido_id, novo, permitidos=None, mensagem_conflito=None):
     return pedido
 
 
-@app.get("/loja", summary="Horário, pedido mínimo e taxa de entrega (público)")
+@app.get("/loja", summary="Horário, pedido mínimo da entrega e taxa de entrega (público)")
 def loja():
     return {
         "aberto": regras.aberto(regras.agora()),

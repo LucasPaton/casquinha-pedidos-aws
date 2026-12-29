@@ -83,11 +83,17 @@ def test_repetir_pedido_feito_antes_de_fechar_ainda_devolve_o_pedido(cliente, re
 # ---------- pedido mínimo e entrega ----------
 
 
-def test_pedido_minimo(cliente):
-    resposta = pedir(cliente, pedido(("suco-caju", 3)))  # R$ 29,70
+def test_pedido_minimo_so_na_entrega(cliente):
+    endereco = "Rua da Lama, 100, Jardim da Penha"
+    resposta = pedir(
+        cliente, pedido(("suco-caju", 2), tipo="entrega", endereco=endereco)
+    )  # R$ 19,80
     assert resposta.status_code == 422
-    assert resposta.json()["detail"] == "O pedido mínimo é de R$ 30,00."
-    assert pedir(cliente, pedido(("suco-caju", 4)), chave="chave-0002").status_code == 202
+    assert resposta.json()["detail"] == "O pedido mínimo para entrega é de R$ 20,00."
+    corpo = pedido(("suco-caju", 3), tipo="entrega", endereco=endereco)  # R$ 29,70
+    assert pedir(cliente, corpo, chave="chave-0002").status_code == 202
+    # retirada não tem mínimo: um suco só passa
+    assert pedir(cliente, pedido(("suco-caju", 1)), chave="chave-0003").status_code == 202
 
 
 def test_entrega_cobra_taxa_e_retirada_nao(cliente):

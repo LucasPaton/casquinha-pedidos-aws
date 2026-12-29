@@ -94,7 +94,7 @@ Vitrine em `web/icones.html` no modo de desenvolvimento.
 | **Pagamento de demonstração** | Cartão de crédito, Pix ou dinheiro (com troco). **Nada é cobrado.** O cartão de teste é validado só no navegador (Luhn e validade); a API recebe apenas a forma, a bandeira e o final `4242`, e recusa com `422` qualquer campo a mais, como número ou CVV. Troco menor que o total dá `422` | `tests/test_negocio.py`, `web/src/pagamento.test.ts` |
 | **Cancelamento** | O cliente cancela só antes do preparo; a cozinha, até o preparo. Cancelar devolve estoque e uso do cupom na mesma transação | `tests/test_negocio.py` |
 | **Cupom** | Percentual, limite de usos e validade, com uso atômico. Desconto só sobre os itens, nunca sobre a entrega. Para testar: `BEMVINDO10` | `tests/test_negocio.py` |
-| **Pedido mínimo e entrega** | Mínimo de R$ 30,00; entrega R$ 8,00 com endereço obrigatório; retirada sem taxa | `tests/test_negocio.py`, `web/src/carrinho.test.ts` |
+| **Pedido mínimo e entrega** | Mínimo de R$ 20,00 só na entrega (retirada sem mínimo); entrega R$ 8,00 com endereço obrigatório; retirada sem taxa | `tests/test_negocio.py`, `web/src/carrinho.test.ts` |
 | **Idempotência** | Mesma `Idempotency-Key` devolve o mesmo pedido; o site gera uma chave por versão do pedido, então clique duplo não cria dois | `tests/test_api.py` |
 | **Limite de requisições** | API Gateway: 10 req/s no geral, 5 req/s para criar pedido | `infra/api.tf` |
 

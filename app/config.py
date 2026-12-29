@@ -17,7 +17,7 @@ AUTH_MODO = os.environ.get("AUTH_MODO", "jwt")
 FUSO = os.environ.get("FUSO", "America/Sao_Paulo")
 HORARIO = os.environ.get("HORARIO", "11:00-23:00")
 DIAS_FECHADOS = {int(d) for d in os.environ.get("DIAS_FECHADOS", "0").split(",") if d.strip()}
-PEDIDO_MINIMO_CENTAVOS = int(os.environ.get("PEDIDO_MINIMO_CENTAVOS", "3000"))
+PEDIDO_MINIMO_CENTAVOS = int(os.environ.get("PEDIDO_MINIMO_CENTAVOS", "2000"))
 TAXA_ENTREGA_CENTAVOS = int(os.environ.get("TAXA_ENTREGA_CENTAVOS", "800"))
 # Previsão mostrada ao cliente, em minutos desde o pedido ("mínimo-máximo").
 PREVISAO_RETIRADA = os.environ.get("PREVISAO_RETIRADA", "20-30")

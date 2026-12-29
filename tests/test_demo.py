@@ -12,7 +12,7 @@ def test_demo_semeia_dias_fechados_e_respeita_o_minimo(aws, relogio, monkeypatch
     for dia in ("2026-12-29", "2026-12-27"):
         pedidos = dados.pedidos_do_dia(dia)
         assert len(pedidos) >= 14
-        assert all(p["subtotal_centavos"] >= 3000 for p in pedidos)
+        assert all(p["subtotal_centavos"] >= 2000 for p in pedidos)
         assert {p["status"] for p in pedidos} <= {"ENTREGUE", "CANCELADO"}
         assert regras.relatorio(pedidos)["mais_vendidos"]
     # Rodar de novo não duplica nada (chave de idempotência fixa por dia e posição).

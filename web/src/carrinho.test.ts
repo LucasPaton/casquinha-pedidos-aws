@@ -60,9 +60,10 @@ describe("resumo", () => {
     expect(r.total).toBe(13990 + 800);
   });
 
-  it("avisa quanto falta para o pedido mínimo", () => {
-    expect(resumo({ "suco-caju": 2 }, cardapio, LOJA, "retirada").faltaParaMinimo).toBe(1020);
-    expect(resumo({ "moqueca-peixe": 1 }, cardapio, LOJA, "retirada").faltaParaMinimo).toBe(0);
+  it("avisa quanto falta para o pedido mínimo só na entrega", () => {
+    expect(resumo({ "suco-caju": 2 }, cardapio, LOJA, "entrega").faltaParaMinimo).toBe(1020);
+    expect(resumo({ "suco-caju": 2 }, cardapio, LOJA, "retirada").faltaParaMinimo).toBe(0);
+    expect(resumo({ "moqueca-peixe": 1 }, cardapio, LOJA, "entrega").faltaParaMinimo).toBe(0);
   });
 
   it("carrinho vazio não cobra taxa", () => {

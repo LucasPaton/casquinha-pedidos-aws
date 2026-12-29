@@ -46,8 +46,9 @@ variable "dias_fechados" {
 }
 
 variable "pedido_minimo_centavos" {
-  type    = number
-  default = 3000
+  description = "Subtotal mínimo só para entrega; retirada não tem mínimo"
+  type        = number
+  default     = 2000
 }
 
 variable "taxa_entrega_centavos" {

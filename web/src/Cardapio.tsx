@@ -209,7 +209,7 @@ function Sacola({ cardapio, loja, carrinho, setCarrinho, fechar }: {
         <button type="button" className="link fechar" onClick={fechar} aria-label="Fechar o pedido">Fechar</button>
       </div>
       {r.linhas.length === 0 ? (
-        <p className="mudo">Escolha os pratos no cardápio. O pedido mínimo é {reais(loja.pedido_minimo_centavos)}.</p>
+        <p className="mudo">Escolha os pratos no cardápio. Retirada no balcão não tem pedido mínimo; entrega a partir de {reais(loja.pedido_minimo_centavos)}.</p>
       ) : (
         <>
           <ul className="linhas">
@@ -257,7 +257,7 @@ function Sacola({ cardapio, loja, carrinho, setCarrinho, fechar }: {
             {cupom && <div className="mudo"><dt>Cupom</dt><dd>calculado ao confirmar</dd></div>}
             <div className="total"><dt>Total</dt><dd>{reais(r.total)}</dd></div>
           </dl>
-          {r.faltaParaMinimo > 0 && <p className="aviso">Faltam {reais(r.faltaParaMinimo)} para o pedido mínimo.</p>}
+          {r.faltaParaMinimo > 0 && <p className="aviso">Faltam {reais(r.faltaParaMinimo)} para o pedido mínimo da entrega. Na retirada não há mínimo.</p>}
           {pagamentoPendente && <p className="aviso">{pagamentoPendente}</p>}
           {erro && <p className="aviso erro" role="alert">{erro}</p>}
           <button className="botao largo" disabled={enviando || r.faltaParaMinimo > 0 || !loja.aberto || !!pagamentoPendente}>

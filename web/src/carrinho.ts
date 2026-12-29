@@ -53,7 +53,7 @@ export function resumo(carrinho: Carrinho, cardapio: Item[], loja: Loja, tipo: T
     subtotal,
     taxa,
     total: subtotal + taxa,
-    faltaParaMinimo: Math.max(0, loja.pedido_minimo_centavos - subtotal),
+    faltaParaMinimo: tipo === "entrega" ? Math.max(0, loja.pedido_minimo_centavos - subtotal) : 0,
   };
 }
 

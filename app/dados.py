@@ -310,9 +310,11 @@ def criar_pedido(cliente, pedido, chave_idempotencia):
             }
         )
     subtotal = sum(i["quantidade"] * i["preco_centavos"] for i in linhas)
-    if subtotal < config.PEDIDO_MINIMO_CENTAVOS:
+    if pedido["tipo"] == "entrega" and subtotal < config.PEDIDO_MINIMO_CENTAVOS:
         minimo = config.PEDIDO_MINIMO_CENTAVOS
-        raise AbaixoDoMinimo(f"O pedido mínimo é de R$ {minimo // 100},{minimo % 100:02d}.")
+        raise AbaixoDoMinimo(
+            f"O pedido mínimo para entrega é de R$ {minimo // 100},{minimo % 100:02d}."
+        )
     cupom = _cupom_valido(cupom_codigo, hoje) if cupom_codigo else None
     valores = regras.valores(subtotal, pedido["tipo"], cupom["percentual"] if cupom else 0)
     troco = pedido["pagamento"].get("troco_para_centavos")
