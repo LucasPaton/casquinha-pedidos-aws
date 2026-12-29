@@ -111,7 +111,7 @@ coco. Sem fotos de terceiros: ícones SVG próprios por categoria e o mascote ca
 | Painel da cozinha | Mesma aplicação, rota `#/cozinha`, grupo `cozinha`. Três colunas (recebido, em preparo, pronto), botões para avançar ou cancelar, polling de 5 s. |
 | Painel do gerente | Rota `#/gerente`, grupo novo `gerente` (que também opera a cozinha). Estoque do dia por item e relatório do dia. |
 | Hospedagem do site | S3 privado + CloudFront com OAC, `PriceClass_100`, política gerenciada de cabeçalhos de segurança. `config.json` (endereços da API e do Cognito) é gravado pelo Terraform no bucket, fora do build. |
-| Login no site | Hosted UI do Cognito com authorization code + PKCE, feito à mão em ~80 linhas (sem Amplify). O token vai no `Authorization` e o autorizador JWT do API Gateway valida. Local: escolha de perfil de demonstração. |
+| Login no site | Managed login do Cognito (pt-BR, marca da casa) com authorization code + PKCE, feito à mão em ~80 linhas (sem Amplify). O token vai no `Authorization` e o autorizador JWT do API Gateway valida. Local: escolha de perfil de demonstração. |
 | Lambda "cozinha" | Deixa de simular o preparo (quem avança agora é a equipe no painel). Continua consumindo a fila: gera o comprovante HTML no S3 assim que o pedido entra. |
 
 ## Regras de negócio
@@ -168,7 +168,9 @@ restaurante cabe numa partição por dia; o relatório agrega na Lambda.
   threads; `scripts/local.py aws` sobe o servidor atendendo uma requisição por vez, como uma
   partição do DynamoDB. A disputa continua real na aplicação (as threads leem o estoque ao mesmo
   tempo). Na AWS, o mesmo script roda contra o DynamoDB de verdade.
-- **Hosted UI clássica** (em inglês, visual padrão do Cognito). A "managed login" nova exige plano
-  Essentials e configuração de marca; fica para depois.
+- **Managed login do Cognito** (o pool já está no plano Essentials, gratuito até 10 mil usuários
+  ativos/mês): tela em português (`lang=pt-BR`) e com a marca da casa (fundo do mar, logo,
+  laranja do site e favicon), tudo em `infra/login/` pelo Terraform. Partiu das configurações
+  padrão exportadas do Cognito, só com cores, logo, fundo e seletor de idioma trocados.
 - **Sem WebSocket.** Polling de 4–5 s basta para o volume e custa zero; WebSocket no API Gateway
   seria a evolução.

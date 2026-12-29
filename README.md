@@ -26,7 +26,8 @@ devolve o estoque quando o pedido é cancelado.
 
 ## Telas
 
-Capturas do sistema rodando localmente (`AUTH_MODO=local`, AWS simulada com o moto).
+Capturas do sistema rodando localmente (`AUTH_MODO=local`, AWS simulada com o moto). A gerência é a do
+site no ar, num sábado da semana de demonstração (151 pedidos fictícios em 6 dias, `scripts/demo.py`).
 
 | Cardápio | Pedido e carrinho |
 |---|---|
@@ -35,7 +36,7 @@ Capturas do sistema rodando localmente (`AUTH_MODO=local`, AWS simulada com o mo
 | ![Pedido de entrega que saiu com o motoboy, com linha do tempo em cinco etapas, previsão de chegada e forma de pagamento](docs/telas/acompanhar.png) | ![Fila da cozinha em quatro colunas: recebido, em preparo, pronto e saiu para entrega, com a forma de pagamento em cada comanda](docs/telas/cozinha.png) |
 | **Pagamento de demonstração: cartão de teste** | **Pagamento de demonstração: Pix fictício** |
 | ![Etapa de pagamento com o aviso de demonstração e o cartão de teste 4242 já preenchido](docs/telas/pagamento-cartao.png) | ![Pix com QR Code fictício gerado no navegador e o botão de simular pagamento confirmado](docs/telas/pagamento-pix.png) |
-| **Gerência: fechamento do dia** | **Gerência: estoque do dia** |
+| **Gerência: fechamento do dia (no ar)** | **Gerência: estoque do dia** |
 | ![Faturamento, ticket médio, pedidos por status e mais vendidos](docs/telas/gerente.png) | ![Tabela de estoque com itens sem limite, esgotados e com unidades restantes](docs/telas/estoque.png) |
 
 <p align="center"><img src="docs/telas/celular.png" width="260" alt="Site no celular, com a barra do carrinho fixa no rodapé"></p>
@@ -53,11 +54,11 @@ Vitrine em `web/icones.html` no modo de desenvolvimento.
 | **NoSQL com consistência** | DynamoDB em tabela única com `TransactWriteItems`: pedido + baixa de estoque + uso do cupom, tudo ou nada; escrita condicional na máquina de estados; GSI para os pedidos do dia (`app/dados.py`) |
 | **Filas e processamento assíncrono** | SQS com DLQ e redrive; falha parcial em lote com `batchItemFailures` (`app/cozinha.py`) |
 | **Front-end hospedado na AWS** | React + TypeScript num S3 privado servido pelo CloudFront com OAC (`infra/site.tf`) |
-| **Segurança e IAM** | Cognito (Hosted UI, PKCE) + autorizador JWT; grupos `cliente`, `cozinha` e `gerente`; um papel de permissão mínima por Lambda; CORS só para o site; throttling no API Gateway |
+| **Segurança e IAM** | Cognito (managed login em português, com a marca da casa, e PKCE) + autorizador JWT; grupos `cliente`, `cozinha` e `gerente`; um papel de permissão mínima por Lambda; CORS só para o site; throttling no API Gateway |
 | **IaC** | Tudo em Terraform (`infra/`): API, Lambdas, banco, filas, site, login, alarmes, orçamento e o cardápio |
 | **CI/CD** | GitHub Actions: ruff, pytest, Vitest, build do front e `terraform validate` a cada push; deploy por OIDC, sem chave da AWS no GitHub |
 | **Observabilidade** | Powertools (logs JSON, métricas EMF, X-Ray), painel e alarmes no CloudWatch com e-mail pelo SNS |
-| **Testes** | 91 testes em Python com `moto` (regras, corridas simuladas, handlers reais das Lambdas) + 15 do front com Vitest + teste de carga |
+| **Testes** | 92 testes em Python com `moto` (regras, corridas simuladas, handlers reais das Lambdas) + 15 do front com Vitest + teste de carga |
 
 ## Regras de negócio
 
@@ -97,7 +98,7 @@ OK: só um pedido levou a última unidade
 ```mermaid
 flowchart LR
     B["Navegador<br/>site, cozinha, gerência"] -- HTTPS --> CF["CloudFront<br/>S3 privado (OAC)"]
-    B -- "login (PKCE)" --> COG["Cognito Hosted UI<br/>cliente, cozinha, gerente"]
+    B -- "login (PKCE)" --> COG["Cognito managed login<br/>cliente, cozinha, gerente"]
     B -- "HTTPS + JWT" --> GW["API Gateway<br/>HTTP API + throttling"]
     GW -. valida token .-> COG
     GW --> API["Lambda api<br/>FastAPI + Mangum"]
@@ -161,7 +162,7 @@ Requisitos: Python 3.12 e Node 22. Não precisa de conta na AWS nem de Docker.
 git clone https://github.com/LucasPaton/casquinha-pedidos-aws.git && cd casquinha-pedidos-aws
 python -m venv .venv && . .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
-pytest                                                # 91 testes, AWS simulada com moto
+pytest                                                # 92 testes, AWS simulada com moto
 (cd web && npm ci && npm test)                        # 15 testes do front
 ```
 
@@ -220,6 +221,9 @@ centavo de gasto real, e a cozinha consome a fila com no máximo 2 execuções e
    `sensitive`, então ele não aparece nos logs públicos.
 5. Confirmar a inscrição do SNS no e-mail e, pelo console do Cognito, colocar os usuários da equipe
    nos grupos `cozinha` e `gerente`. O cliente se cadastra sozinho pela tela de login.
+6. Opcional: uma semana de pedidos fictícios para a gerência ter o que mostrar (o fechamento tem
+   seletor de dia). Usa as mesmas regras da API e pode rodar de novo sem duplicar:
+   `PYTHONPATH=build/pacote:. TABELA=casquinha python scripts/demo.py --dias 6`.
 
 ## Decisões técnicas
 
@@ -242,10 +246,9 @@ O desenho completo, com as alternativas consideradas, está em [`docs/design.md`
 
 ## Próximos passos
 
-- Teste de ponta a ponta contra a AWS, com usuários de teste no Cognito.
+- Teste de ponta a ponta automatizado contra a AWS (hoje feito à mão: cliente, cozinha e gerência).
 - Criar e pausar cupons pelo painel da gerência.
 - Atualização em tempo real por WebSocket (API Gateway) no lugar do polling.
-- Página de login com a "managed login" do Cognito, em português e com a marca da casa.
 
 ## Autor
 
