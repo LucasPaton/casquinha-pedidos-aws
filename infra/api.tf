@@ -56,9 +56,36 @@ resource "aws_cognito_user_pool_domain" "login" {
 }
 
 resource "aws_cognito_managed_login_branding" "login" {
-  user_pool_id                = aws_cognito_user_pool.usuarios.id
-  client_id                   = aws_cognito_user_pool_client.app.id
-  use_cognito_provided_values = true
+  user_pool_id = aws_cognito_user_pool.usuarios.id
+  client_id    = aws_cognito_user_pool_client.app.id
+  # Tela de login no visual da Casquinha: fundo do mar, caranguejo, laranja do site e
+  # seletor de idioma. estilo.json partiu das configurações padrão do Cognito.
+  settings = file("${path.module}/login/estilo.json")
+
+  asset {
+    category   = "PAGE_BACKGROUND"
+    color_mode = "LIGHT"
+    extension  = "SVG"
+    bytes      = filebase64("${path.module}/login/fundo-mar.svg")
+  }
+  asset {
+    category   = "FORM_LOGO"
+    color_mode = "LIGHT"
+    extension  = "SVG"
+    bytes      = filebase64("${path.module}/login/logo.svg")
+  }
+  asset {
+    category   = "FAVICON_SVG"
+    color_mode = "LIGHT"
+    extension  = "SVG"
+    bytes      = filebase64("${path.module}/../web/public/favicon.svg")
+  }
+  asset {
+    category   = "FAVICON_ICO"
+    color_mode = "LIGHT"
+    extension  = "ICO"
+    bytes      = filebase64("${path.module}/../web/public/favicon.ico")
+  }
 }
 
 # Qualquer usuário logado pode pedir; "cozinha" avança o status; "gerente" faz tudo isso e

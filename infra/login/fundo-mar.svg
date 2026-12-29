@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="agua" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1B8A9A"/>
+      <stop offset="0.45" stop-color="#0F5468"/>
+      <stop offset="1" stop-color="#0B2433"/>
+    </linearGradient>
+    <linearGradient id="raio" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="areia" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E9C893"/>
+      <stop offset="1" stop-color="#C99A5B"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#agua)"/>
+  <!-- raios de sol na água -->
+  <g fill="url(#raio)">
+    <path d="M260 0 L420 0 L620 760 L330 760 Z"/>
+    <path d="M760 0 L860 0 L1010 640 L820 640 Z"/>
+    <path d="M1300 0 L1460 0 L1600 820 L1340 820 Z"/>
+  </g>
+  <!-- superfície -->
+  <path d="M0 36 Q120 10 240 36 T480 36 T720 36 T960 36 T1200 36 T1440 36 T1680 36 T1920 36 V0 H0 Z" fill="#7DD3E0" opacity="0.5"/>
+  <!-- bolhas -->
+  <g fill="none" stroke="#BFEFF6" stroke-opacity="0.55" stroke-width="3">
+    <circle cx="180" cy="520" r="10"/><circle cx="205" cy="470" r="6"/><circle cx="190" cy="430" r="4"/>
+    <circle cx="1700" cy="600" r="12"/><circle cx="1725" cy="545" r="7"/><circle cx="1708" cy="505" r="4"/>
+    <circle cx="1180" cy="300" r="8"/><circle cx="1195" cy="262" r="5"/>
+    <circle cx="560" cy="250" r="7"/><circle cx="575" cy="214" r="4"/>
+  </g>
+  <!-- peixinhos -->
+  <g fill="#F97316" opacity="0.85">
+    <g transform="translate(330 300)"><ellipse cx="0" cy="0" rx="34" ry="16"/><path d="M30 0 L56 -16 L56 16 Z"/><circle cx="-18" cy="-4" r="3" fill="#0B2433"/></g>
+    <g transform="translate(410 350) scale(0.7)"><ellipse cx="0" cy="0" rx="34" ry="16"/><path d="M30 0 L56 -16 L56 16 Z"/><circle cx="-18" cy="-4" r="3" fill="#0B2433"/></g>
+  </g>
+  <g fill="#FBBF24" opacity="0.85">
+    <g transform="translate(1560 240) scale(-1 1)"><ellipse cx="0" cy="0" rx="30" ry="14"/><path d="M26 0 L50 -14 L50 14 Z"/><circle cx="-16" cy="-4" r="3" fill="#0B2433"/></g>
+    <g transform="translate(1490 290) scale(-0.65 0.65)"><ellipse cx="0" cy="0" rx="30" ry="14"/><path d="M26 0 L50 -14 L50 14 Z"/><circle cx="-16" cy="-4" r="3" fill="#0B2433"/></g>
+  </g>
+  <!-- algas -->
+  <g fill="none" stroke-linecap="round" stroke-width="14">
+    <path d="M120 1000 Q90 920 130 860 T110 720" stroke="#2F9E6E"/>
+    <path d="M170 1000 Q200 930 165 870 T190 770" stroke="#3DBA82"/>
+    <path d="M1780 1000 Q1750 920 1790 850 T1770 700" stroke="#2F9E6E"/>
+    <path d="M1830 1000 Q1860 940 1825 880 T1850 790" stroke="#3DBA82"/>
+    <path d="M1600 1010 Q1625 960 1600 910" stroke="#2F9E6E"/>
+  </g>
+  <!-- areia -->
+  <path d="M0 960 Q240 920 480 950 T960 945 T1440 955 T1920 940 V1080 H0 Z" fill="url(#areia)"/>
+  <!-- conchas e estrela -->
+  <g transform="translate(420 990)">
+    <path d="M0 0 Q-26 -40 0 -54 Q26 -40 0 0 Z" fill="#FDE7D2" stroke="#C2410C" stroke-width="3"/>
+  </g>
+  <g transform="translate(1380 1000) rotate(-12)" fill="#F97316" stroke="#C2410C" stroke-width="3">
+    <path d="M0 -36 L10 -12 L36 -10 L16 6 L22 32 L0 18 L-22 32 L-16 6 L-36 -10 L-10 -12 Z"/>
+  </g>
+  <g transform="translate(980 1020)">
+    <ellipse cx="0" cy="0" rx="26" ry="14" fill="#FDE7D2" stroke="#C2410C" stroke-width="3"/>
+  </g>
+</svg>
