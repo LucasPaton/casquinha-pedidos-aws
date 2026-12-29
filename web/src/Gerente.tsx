@@ -44,22 +44,22 @@ export function Gerente() {
     <section className="painel">
       <div className="painel-topo">
         <h1>Gerência</h1>
-        <p className="mudo">
-          {titulo}{" "}
-          <select aria-label="Período do fechamento" value={tipo} onChange={(e) => setTipo(e.target.value as TipoPeriodo)}>
-            <option value="dia">Dia</option>
-            <option value="semana">Semana</option>
-            <option value="mes">Mês</option>
-            <option value="ano">Ano</option>
-          </select>{" "}
+        <div className="periodo">
+          <div className="segmentos" role="group" aria-label="Período do fechamento">
+            {([["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"], ["ano", "Ano"]] as const).map(([v, rotulo]) => (
+              <button key={v} type="button" aria-pressed={tipo === v} onClick={() => setTipo(v)}>{rotulo}</button>
+            ))}
+          </div>
           <input
             type="date"
+            className="campo-data"
             aria-label="Escolher o dia do fechamento"
             value={diaEscolhido || hojeLocal()}
             onChange={(e) => setDiaEscolhido(e.target.value)}
           />
-        </p>
+        </div>
       </div>
+      <p className="titulo-periodo">{titulo}</p>
       {erro && <p className="aviso erro" role="alert">{erro}</p>}
 
       <div className="numeros">

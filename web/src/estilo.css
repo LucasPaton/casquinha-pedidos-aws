@@ -176,6 +176,15 @@ main { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1rem 6rem; outline: no
 
 /* painéis da equipe */
 .painel-topo { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+.periodo { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.segmentos { display: inline-flex; background: var(--papel); border-radius: 999px; padding: 0.25rem; box-shadow: var(--sombra); }
+.segmentos button { border: 0; background: none; color: var(--mar-2); font: inherit; font-weight: 600; padding: 0.4rem 0.95rem; border-radius: 999px; cursor: pointer; }
+.segmentos button:hover { color: var(--laranja-forte); }
+.segmentos button[aria-pressed="true"] { background: var(--laranja-forte); color: #fff; }
+.campo-data { font: inherit; font-weight: 600; color: var(--mar-2); background: var(--papel); border: 2px solid var(--linha); border-radius: 999px; padding: 0.4rem 0.9rem; box-shadow: var(--sombra); accent-color: var(--laranja-forte); cursor: pointer; }
+.campo-data:hover, .campo-data:focus { border-color: var(--laranja); }
+.titulo-periodo { margin: -0.5rem 0 1rem; font-size: 1.1rem; font-weight: 700; color: var(--laranja-forte); }
+.titulo-periodo::first-letter { text-transform: uppercase; }
 .colunas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; align-items: start; }
 .coluna { background: #f1ece4; border-radius: var(--raio); padding: 0.9rem; min-height: 50vh; }
 .coluna h2 { font-size: 1.05rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 4px solid var(--mudo); padding-bottom: 0.5rem; }
