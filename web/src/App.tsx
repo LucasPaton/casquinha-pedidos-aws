@@ -46,6 +46,15 @@ export function App({ config, erroLogin }: { config: Config; erroLogin: string |
   else if (caminho === "/entrar") pagina = <Entrar voltar={new URLSearchParams(consulta).get("voltar") || "/"} aoEntrar={setSessao} />;
   else pagina = <Cardapio />;
 
+  // O topo quebra em duas linhas no celular: a altura real vira --topo, usada pelas barras fixas.
+  useEffect(() => {
+    const topo = document.querySelector<HTMLElement>(".topo");
+    if (!topo) return;
+    const obs = new ResizeObserver(() => document.documentElement.style.setProperty("--topo", `${topo.offsetHeight}px`));
+    obs.observe(topo);
+    return () => obs.disconnect();
+  }, []);
+
   const grupos = sessao?.grupos ?? [];
   const ehGerente = grupos.includes("gerente");
   const papel = ehGerente ? "gerente" : grupos.includes("cozinha") ? "cozinha" : "cliente";
