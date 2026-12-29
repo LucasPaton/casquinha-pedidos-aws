@@ -65,6 +65,7 @@ export async function entrarCognito(config: Config, voltarPara: string) {
     state: estado,
     code_challenge: desafio,
     code_challenge_method: "S256",
+    lang: "pt-BR",
   }).toString();
   location.assign(url);
 }

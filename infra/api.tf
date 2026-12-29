@@ -49,9 +49,16 @@ resource "aws_cognito_user_pool_client" "app" {
 # Página de login hospedada pelo Cognito (Hosted UI clássica). O prefixo precisa ser único na
 # região; o hash da conta evita colisão sem expor o número da conta no endereço.
 resource "aws_cognito_user_pool_domain" "login" {
-  domain                = "${var.projeto}-${substr(sha1(local.conta), 0, 8)}"
-  user_pool_id          = aws_cognito_user_pool.usuarios.id
-  managed_login_version = 1
+  domain       = "${var.projeto}-${substr(sha1(local.conta), 0, 8)}"
+  user_pool_id = aws_cognito_user_pool.usuarios.id
+  # Versão 2 (Managed Login): a tela aceita ?lang=pt-BR; a clássica só tem inglês.
+  managed_login_version = 2
+}
+
+resource "aws_cognito_managed_login_branding" "login" {
+  user_pool_id                = aws_cognito_user_pool.usuarios.id
+  client_id                   = aws_cognito_user_pool_client.app.id
+  use_cognito_provided_values = true
 }
 
 # Qualquer usuário logado pode pedir; "cozinha" avança o status; "gerente" faz tudo isso e
