@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import type { Relatorio, Status } from "./api";
 import { reais, type Item } from "./carrinho";
 import { ROTULO_STATUS, useApp, useIntervalo } from "./comum";
+import { periodo, type TipoPeriodo } from "./periodo";
+
+const hojeLocal = () => new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD
 
 const STATUS: Status[] = ["RECEBIDO", "EM_PREPARO", "PRONTO", "SAIU_PARA_ENTREGA", "ENTREGUE", "CANCELADO"];
 
@@ -11,14 +14,17 @@ export function Gerente() {
   const [cardapio, setCardapio] = useState<Item[] | null>(null);
   const [erro, setErro] = useState("");
   const [diaEscolhido, setDiaEscolhido] = useState(""); // "" = hoje
+  const [tipo, setTipo] = useState<TipoPeriodo>("dia");
 
-  const atualizar = () =>
-    Promise.all([api.relatorio(diaEscolhido || undefined), api.cardapio()]).then(
+  const atualizar = () => {
+    const [de, ate] = diaEscolhido || tipo !== "dia" ? periodo(tipo, diaEscolhido || hojeLocal()) : [undefined, undefined];
+    return Promise.all([api.relatorio(de, ate), api.cardapio()]).then(
       ([r, c]) => { setRelatorio(r); setCardapio(c); },
       (e) => setErro(e.message),
     );
+  };
   useIntervalo(atualizar, 10000);
-  useEffect(() => { if (relatorio) atualizar(); }, [diaEscolhido]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (relatorio) atualizar(); }, [diaEscolhido, tipo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function estoque(item: Item, quantidade: number | null) {
     setErro("");
@@ -28,18 +34,28 @@ export function Gerente() {
 
   if (!relatorio || !cardapio) return <p className="carregando" aria-live="polite">Carregando…</p>;
   const maior = Math.max(1, ...STATUS.map((s) => relatorio.por_status[s]));
-  const dia = new Date(`${relatorio.dia}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const data = (d: string, opcoes: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR", opcoes);
+  const titulo = relatorio.dia === relatorio.ate
+    ? `Fechamento de ${data(relatorio.dia, { weekday: "long", day: "numeric", month: "long" })}`
+    : `Fechamento de ${data(relatorio.dia, { day: "2-digit", month: "2-digit", year: "numeric" })} a ${data(relatorio.ate, { day: "2-digit", month: "2-digit", year: "numeric" })}`;
+  const maiorDia = Math.max(1, ...(relatorio.por_dia ?? []).map((d) => d.faturamento_centavos));
 
   return (
     <section className="painel">
       <div className="painel-topo">
         <h1>Gerência</h1>
         <p className="mudo">
-          Fechamento de {dia}{" "}
+          {titulo}{" "}
+          <select aria-label="Período do fechamento" value={tipo} onChange={(e) => setTipo(e.target.value as TipoPeriodo)}>
+            <option value="dia">Dia</option>
+            <option value="semana">Semana</option>
+            <option value="mes">Mês</option>
+            <option value="ano">Ano</option>
+          </select>{" "}
           <input
             type="date"
             aria-label="Escolher o dia do fechamento"
-            value={relatorio.dia}
+            value={diaEscolhido || hojeLocal()}
             onChange={(e) => setDiaEscolhido(e.target.value)}
           />
         </p>
@@ -68,7 +84,7 @@ export function Gerente() {
         </section>
         <section className="cartao">
           <h2>Mais vendidos</h2>
-          {relatorio.mais_vendidos.length === 0 ? <p className="mudo">Nenhuma venda ainda hoje.</p> : (
+          {relatorio.mais_vendidos.length === 0 ? <p className="mudo">Nenhuma venda no período.</p> : (
             <table className="tabela">
               <thead><tr><th scope="col">Item</th><th scope="col">Qtd.</th><th scope="col">Receita</th></tr></thead>
               <tbody>
@@ -81,9 +97,26 @@ export function Gerente() {
         </section>
       </div>
 
+      {relatorio.por_dia && (
+        <section className="cartao">
+          <h2>Faturamento por dia</h2>
+          {relatorio.por_dia.length === 0 ? <p className="mudo">Nenhum pedido no período.</p> : (
+            <ul className="barras">
+              {relatorio.por_dia.map((d) => (
+                <li key={d.dia}>
+                  <span>{data(d.dia, { weekday: "short", day: "2-digit", month: "2-digit" })}</span>
+                  <span className="barra" aria-hidden="true"><span className="barra-entregue" style={{ width: `${(d.faturamento_centavos / maiorDia) * 100}%` }} /></span>
+                  <strong>{reais(d.faturamento_centavos)}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
       <section className="cartao">
         <h2>Estoque do dia</h2>
-        <p className="mudo">Sem limite, o item vende à vontade. O limite vale só para hoje e zera à meia-noite.</p>
+        <p className="mudo">Cada dia abre com o estoque padrão (entradas 40, moquecas 25, pratos 20, porções 30, sobremesas 20, bebidas 80) e baixa a cada pedido. O ajuste aqui vale só para hoje.</p>
         <table className="tabela estoque">
           <thead><tr><th scope="col">Item</th><th scope="col">Situação</th><th scope="col">Ajustar</th></tr></thead>
           <tbody>

@@ -114,3 +114,14 @@ def relatorio(pedidos):
             for i, q in sorted(vendidos.items(), key=lambda iq: (-iq[1], -receita[iq[0]]))[:5]
         ],
     }
+
+
+def faturamento_por_dia(pedidos):
+    """[{dia, pedidos, faturamento_centavos}] em ordem de data, só dos dias com pedido."""
+    dias = {}
+    for p in pedidos:
+        d = dias.setdefault(p["criado_em"][:10], {"pedidos": 0, "faturamento_centavos": 0})
+        d["pedidos"] += 1
+        if p["status"] != CANCELADO:
+            d["faturamento_centavos"] += p["total_centavos"]
+    return [{"dia": d, **v} for d, v in sorted(dias.items())]

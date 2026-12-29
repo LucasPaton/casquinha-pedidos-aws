@@ -197,10 +197,30 @@ def liberar_estoque(item_id: str, _: Annotated[Usuario, Depends(somente_gerente)
     return {"id": item_id, "restante": None}
 
 
-@app.get("/gerente/relatorio", summary="Fechamento do dia (gerente)")
-def relatorio(_: Annotated[Usuario, Depends(somente_gerente)], dia: date | None = None):
-    dia_iso = dia.isoformat() if dia else regras.dia(regras.agora())
-    return {"dia": dia_iso, **regras.relatorio(dados.pedidos_do_dia(dia_iso))}
+@app.get("/gerente/relatorio", summary="Fechamento de um dia ou de um período (gerente)")
+def relatorio(
+    _: Annotated[Usuario, Depends(somente_gerente)],
+    dia: date | None = None,
+    ate: date | None = None,
+):
+    """Sem parâmetros: hoje. `dia`: um dia. `dia` + `ate`: o período inteiro (até 366 dias)."""
+    de = dia or date.fromisoformat(regras.dia(regras.agora()))
+    fim = ate or de
+    if not 0 <= (fim - de).days <= 365:
+        raise HTTPException(422, "Período inválido: até um ano, com o fim depois do início.")
+    if fim == de:
+        return {
+            "dia": de.isoformat(),
+            "ate": de.isoformat(),
+            **regras.relatorio(dados.pedidos_do_dia(de.isoformat())),
+        }
+    pedidos = dados.pedidos_do_periodo(de, fim)
+    return {
+        "dia": de.isoformat(),
+        "ate": fim.isoformat(),
+        **regras.relatorio(pedidos),
+        "por_dia": regras.faturamento_por_dia(pedidos),
+    }
 
 
 _mangum = Mangum(app, lifespan="off")

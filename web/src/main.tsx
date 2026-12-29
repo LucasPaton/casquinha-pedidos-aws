@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { concluirLoginCognito, type Config } from "./auth";
+import { concluirLoginCognito, sessaoAtual, type Config } from "./auth";
 import "./estilo.css";
 
 // config.json fica fora do build: o Terraform grava a versão da AWS no bucket do site,
@@ -12,7 +12,10 @@ async function iniciar() {
   if (config.auth === "cognito") {
     try {
       const voltarPara = await concluirLoginCognito(config);
-      if (voltarPara) location.hash = voltarPara;
+      // Equipe que entrou pela página inicial cai direto no seu painel (como no modo local).
+      const grupos = sessaoAtual()?.grupos ?? [];
+      const painel = grupos.includes("gerente") ? "/gerente" : grupos.includes("cozinha") ? "/cozinha" : null;
+      if (voltarPara !== null) location.hash = painel && (voltarPara === "/" || voltarPara === "") ? painel : voltarPara;
     } catch (erro) {
       erroLogin = (erro as Error).message;
     }

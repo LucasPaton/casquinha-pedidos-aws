@@ -33,11 +33,13 @@ devolve o estoque quando o pedido é cancelado.
 |---|---|---|
 | Cliente | `cliente@example.com` | Fazer pedido (cartão de teste 4242, Pix ou dinheiro) e acompanhar |
 | Cozinha | `cozinha@example.com` | Fila do dia e avançar os pedidos |
-| Gerente | `gerente@example.com` | Fechamento, mais vendidos, estoque do dia e a cozinha |
+| Gerente | `gerente@example.com` | Fechamento por dia, semana, mês ou ano, mais vendidos, estoque do dia e a cozinha |
 
 Também dá para criar a sua conta com o seu e-mail (com verificação); ela entra como cliente.
 No horário de funcionamento, pedidos fictícios chegam e andam na cozinha a cada 10 minutos, então
-a fila sempre tem pedidos em vários status. Nada é cobrado: o restaurante é fictício.
+a fila sempre tem pedidos em vários status. Cada dia abre com estoque padrão por categoria, e no
+fechamento nenhum pedido fica pela metade: o que estava pronto ou na rua é entregue, o resto é
+cancelado e devolve o estoque. Nada é cobrado: o restaurante é fictício.
 
 **Para não estragar a vitrine de ninguém:** as contas só mexem no restaurante (pedidos, status e
 estoque do dia, que volta sozinho à meia-noite), nunca na AWS nem no código. Os e-mails são do
@@ -78,7 +80,7 @@ Vitrine em `web/icones.html` no modo de desenvolvimento.
 | **IaC** | Tudo em Terraform (`infra/`): API, Lambdas, banco, filas, site, login, alarmes, orçamento e o cardápio |
 | **CI/CD** | GitHub Actions: ruff, pytest, Vitest, build do front e `terraform validate` a cada push; deploy por OIDC, sem chave da AWS no GitHub |
 | **Observabilidade** | Powertools (logs JSON, métricas EMF, X-Ray), painel e alarmes no CloudWatch com e-mail pelo SNS |
-| **Testes** | 93 testes em Python com `moto` (regras, corridas simuladas, handlers reais das Lambdas) + 15 do front com Vitest + teste de carga |
+| **Testes** | 94 testes em Python com `moto` (regras, corridas simuladas, handlers reais das Lambdas) + 16 do front com Vitest + teste de carga |
 
 ## Regras de negócio
 
@@ -86,7 +88,7 @@ Vitrine em `web/icones.html` no modo de desenvolvimento.
 |---|---|---|
 | **Preço só no servidor** | O pedido não tem campo de preço. Subtotal, desconto, taxa e total saem do cardápio no banco | `tests/test_negocio.py` |
 | **Horário de funcionamento** | 11:00–23:00, fechado às segundas, no fuso de Vitória. Fora do horário: `409` com a mensagem. Configurável no Terraform | `tests/test_regras.py`, `tests/test_negocio.py` (relógio fixo) |
-| **Estoque do dia** | A gerente define unidades por item (ou "esgotado"). A baixa é atômica: dois pedidos simultâneos pela última unidade, só um leva. O limite zera à meia-noite | `tests/test_negocio.py`, `scripts/carga.py` |
+| **Estoque do dia** | Cada dia abre com o estoque padrão por categoria e a gerente ajusta por item (ou "esgotado"). A baixa é atômica: dois pedidos simultâneos pela última unidade, só um leva | `tests/test_negocio.py`, `scripts/carga.py` |
 | **Máquina de estados** | Retirada: `RECEBIDO → EM_PREPARO → PRONTO → ENTREGUE`. Entrega: `... → PRONTO → SAIU_PARA_ENTREGA → ENTREGUE`. Pular etapa, voltar ou cancelar comida pronta dá `409` | `tests/test_regras.py`, `tests/test_negocio.py` |
 | **Previsão** | Retirada em 20–30 min e entrega em 40–55 min a partir do pedido, configuráveis no Terraform; a página de acompanhamento mostra a janela de horário | `tests/test_regras.py`, `tests/test_api.py` |
 | **Pagamento de demonstração** | Cartão de crédito, Pix ou dinheiro (com troco). **Nada é cobrado.** O cartão de teste é validado só no navegador (Luhn e validade); a API recebe apenas a forma, a bandeira e o final `4242`, e recusa com `422` qualquer campo a mais, como número ou CVV. Troco menor que o total dá `422` | `tests/test_negocio.py`, `web/src/pagamento.test.ts` |
@@ -182,8 +184,8 @@ Requisitos: Python 3.12 e Node 22. Não precisa de conta na AWS nem de Docker.
 git clone https://github.com/LucasPaton/casquinha-pedidos-aws.git && cd casquinha-pedidos-aws
 python -m venv .venv && . .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
-pytest                                                # 93 testes, AWS simulada com moto
-(cd web && npm ci && npm test)                        # 15 testes do front
+pytest                                                # 94 testes, AWS simulada com moto
+(cd web && npm ci && npm test)                        # 16 testes do front
 ```
 
 ### Subir o sistema inteiro local

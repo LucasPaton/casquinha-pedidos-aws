@@ -133,3 +133,25 @@ def test_comprovante_antes_de_gerado(cliente):
 def test_docs_openapi(cliente):
     assert cliente.get("/docs").status_code == 200
     assert "/pedidos" in cliente.get("/openapi.json").json()["paths"]
+
+
+def test_relatorio_de_periodo_soma_os_dias_e_recusa_periodo_invalido(cliente):
+    from app import dados, demo
+    from tests.conftest import quem
+
+    gerente = quem("g1", "gerente")
+    cardapio = {i["id"]: i for i in dados.listar_cardapio()}
+    import random
+
+    sorteio = random.Random(3)
+    for n in range(3):
+        dados.criar_pedido("c", demo.novo_pedido(sorteio, cardapio), f"p{n}")
+    dia = cliente.get("/gerente/relatorio", headers=gerente).json()
+    semana = cliente.get("/gerente/relatorio?dia=2026-12-28&ate=2027-01-03", headers=gerente).json()
+    assert semana["pedidos"] == dia["pedidos"] == 3
+    assert semana["faturamento_centavos"] == dia["faturamento_centavos"]
+    assert semana["por_dia"] == [
+        {"dia": "2026-12-30", "pedidos": 3, "faturamento_centavos": dia["faturamento_centavos"]}
+    ]
+    ruim = cliente.get("/gerente/relatorio?dia=2026-12-30&ate=2026-12-01", headers=gerente)
+    assert ruim.status_code == 422

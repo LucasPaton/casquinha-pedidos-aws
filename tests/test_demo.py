@@ -39,6 +39,13 @@ def test_movimento_anda_so_pedidos_demo_e_respeita_o_horario(aws, relogio):
     assert len({p["status"] for p in demos}) >= 3  # a fila fica variada, não só "entregue"
     assert dados.obter_pedido(real["id"])["status"] == "RECEBIDO"
 
-    relogio.ajustar(datetime(2026, 12, 30, 3, 0, tzinfo=FUSO))  # madrugada: loja fechada
-    assert demo.movimentar(sorteio) == {"aberto": False}
-    assert len(dados.pedidos_do_dia("2026-12-30")) == len(hoje)
+    # Estoque padrão do dia aplicado uma vez, e baixado pelos pedidos.
+    estoque = dados.estoque_do_dia("2026-12-30")
+    assert estoque["casquinha-siri"] < demo.ESTOQUE_PADRAO["entradas"]
+
+    relogio.ajustar(datetime(2026, 12, 30, 23, 30, tzinfo=FUSO))  # depois de fechar
+    demo.movimentar(sorteio)
+    fechado = dados.pedidos_do_dia("2026-12-30")
+    assert len(fechado) == len(hoje)  # fechada, não chega pedido novo
+    assert {p["status"] for p in fechado} <= {"ENTREGUE", "CANCELADO"}
+    assert dados.obter_pedido(real["id"])["status"] == "CANCELADO"  # nem começou: cancelado

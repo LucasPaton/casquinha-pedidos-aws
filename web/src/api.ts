@@ -24,6 +24,8 @@ export type Pedido = {
 
 export type Relatorio = {
   dia: string;
+  ate: string;
+  por_dia?: { dia: string; pedidos: number; faturamento_centavos: number }[];
   pedidos: number;
   faturamento_centavos: number;
   ticket_medio_centavos: number;
@@ -71,7 +73,8 @@ export function criarApi(config: Config, sessao: Sessao | null) {
       quantidade === null
         ? chamar(`/gerente/estoque/${id}`, "DELETE")
         : chamar(`/gerente/estoque/${id}`, "PUT", { quantidade }),
-    relatorio: (dia?: string) => chamar<Relatorio>(`/gerente/relatorio${dia ? `?dia=${dia}` : ""}`),
+    relatorio: (dia?: string, ate?: string) =>
+      chamar<Relatorio>(`/gerente/relatorio${dia ? `?dia=${dia}${ate ? `&ate=${ate}` : ""}` : ""}`),
   };
 }
 

@@ -16,11 +16,14 @@ Como a chave do estoque leva o dia, o limite some sozinho na virada do dia.
 import hashlib
 import json
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from decimal import Decimal
 from functools import cache
 
 import boto3
 from boto3.dynamodb.conditions import Key
+from boto3.dynamodb.types import TypeDeserializer
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
@@ -96,6 +99,12 @@ class Conflito(Exception):
 @cache
 def tabela():
     return boto3.resource("dynamodb").Table(config.TABELA)
+
+
+@cache
+def dynamo():
+    # O cliente (ao contrário do resource) pode ser usado por várias threads ao mesmo tempo.
+    return boto3.client("dynamodb")
 
 
 @cache
@@ -200,6 +209,34 @@ def definir_estoque(item_id, quantidade):
         tabela().delete_item(Key=chave)
     else:
         tabela().put_item(Item={**chave, "restante": quantidade})
+
+
+def abrir_estoque_do_dia(dia, padrao_por_categoria):
+    """Uma vez por dia: põe o estoque padrão em cada item que ainda não tem limite no dia.
+
+    O marcador ABERTURA impede repetir; o que a gerente já definiu no dia não é tocado.
+    """
+    try:
+        tabela().put_item(
+            Item={"PK": "ABERTURA", "SK": dia}, ConditionExpression="attribute_not_exists(PK)"
+        )
+    except ClientError as erro:
+        if erro.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return False
+        raise
+    for item in _itens_cardapio().values():
+        quantidade = padrao_por_categoria.get(item["categoria"])
+        if quantidade is None:
+            continue
+        try:
+            tabela().put_item(
+                Item={"PK": f"ESTOQUE#{dia}", "SK": f"ITEM#{item['id']}", "restante": quantidade},
+                ConditionExpression="attribute_not_exists(PK)",
+            )
+        except ClientError as erro:
+            if erro.response["Error"]["Code"] != "ConditionalCheckFailedException":
+                raise
+    return True
 
 
 def semear(itens, cupons):
@@ -377,6 +414,26 @@ def pedidos_do_dia(dia):
         IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq(f"DIA#{dia}")
     )
     return [publico(i) for i in resposta["Items"]]
+
+
+def pedidos_do_periodo(de, ate):
+    """Pedidos de vários dias (até um ano): uma consulta ao índice por dia, em paralelo."""
+    dias = [(de + timedelta(days=n)).isoformat() for n in range((ate - de).days + 1)]
+    leitor = TypeDeserializer()
+
+    def do_dia(dia):
+        resposta = dynamo().query(
+            TableName=config.TABELA,
+            IndexName="GSI1",
+            KeyConditionExpression="GSI1PK = :d",
+            ExpressionAttributeValues={":d": {"S": f"DIA#{dia}"}},
+        )
+        return [
+            publico({k: leitor.deserialize(v) for k, v in i.items()}) for i in resposta["Items"]
+        ]
+
+    with ThreadPoolExecutor(max_workers=16) as grupo:
+        return [p for lista in grupo.map(do_dia, dias) for p in lista]
 
 
 def mudar_status(pedido_id, novo, permitidos=None):

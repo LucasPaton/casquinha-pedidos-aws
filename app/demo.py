@@ -1,13 +1,18 @@
-"""Movimento de demonstração: pedidos fictícios chegando e andando na cozinha.
+"""Movimento de demonstração: o dia do restaurante andando sozinho.
 
-Uma regra do EventBridge chama `handler` a cada 10 minutos. Com a loja aberta, os pedidos
-"demo-..." de hoje andam um passo na máquina de estados e chegam pedidos novos, então quem
-entra com as contas de demonstração vê a fila em todos os status. Pedido de gente de verdade
-nunca é mexido. Usa as mesmas funções da API (preço no servidor, estoque e cupom atômicos).
+Uma regra do EventBridge chama `handler` a cada 10 minutos.
+- Na primeira chamada com a loja aberta, cada item ganha o estoque padrão do dia.
+- Com a loja aberta, os pedidos "demo-..." de hoje andam um passo e chegam pedidos novos, então
+  quem entra com as contas de demonstração vê a fila em todos os status. Pedido de gente de
+  verdade não é mexido durante o expediente.
+- Com a loja fechada, o dia é fechado: o que estava pronto ou na rua é entregue, o que nem
+  começou ou estava no fogo é cancelado (devolvendo estoque). Nenhum dia termina pela metade.
+Usa as mesmas funções da API (preço no servidor, estoque e cupom atômicos).
 """
 
 import random
 import uuid
+from datetime import date, timedelta
 
 from app import config, dados, regras
 
@@ -120,19 +125,53 @@ def novo_pedido(sorteio, cardapio):
     }
 
 
+# Estoque de um dia normal, por categoria. A gerente muda no painel quando quiser.
+ESTOQUE_PADRAO = {
+    "entradas": 40,
+    "moquecas": 25,
+    "pratos": 20,
+    "porcoes": 30,
+    "sobremesas": 20,
+    "bebidas": 80,
+}
+
+
 def proximo(pedido):
     """O passo seguinte do pedido na cozinha (cancelar nunca é o passo "normal")."""
     destinos = regras.TRANSICOES[pedido["tipo"]][pedido["status"]] - {regras.CANCELADO}
     return next(iter(destinos), None)
 
 
+def fechar_dia(dia):
+    """Termina todos os pedidos do dia: pronto/na rua vira entregue, o resto é cancelado."""
+    fechados = 0
+    for pedido in dados.pedidos_do_dia(dia):
+        if pedido["status"] in (regras.ENTREGUE, regras.CANCELADO):
+            continue
+        cancelar = pedido["status"] in (regras.RECEBIDO, regras.EM_PREPARO)
+        try:
+            if cancelar:
+                dados.mudar_status(pedido["id"], regras.CANCELADO)
+            else:
+                while destino := proximo(pedido):
+                    dados.mudar_status(pedido["id"], destino)
+                    pedido = {**pedido, "status": destino}
+            fechados += 1
+        except dados.Conflito:
+            pass  # mudou agora há pouco; a próxima rodada termina
+    return fechados
+
+
 def movimentar(sorteio=None):
     momento = regras.agora()
+    hoje = regras.dia(momento)
     if not regras.aberto(momento):
-        return {"aberto": False}
+        ontem = (date.fromisoformat(hoje) - timedelta(days=1)).isoformat()
+        return {"aberto": False, "fechados": fechar_dia(ontem) + fechar_dia(hoje)}
+    dados.abrir_estoque_do_dia(hoje, ESTOQUE_PADRAO)
     sorteio = sorteio or random.Random()
     andaram = novos = 0
-    for pedido in dados.pedidos_do_dia(regras.dia(momento)):
+    for pedido in dados.pedidos_do_dia(hoje):
         if not (pedido["cliente"] or "").startswith("demo-") or sorteio.random() < 0.45:
             continue
         destino = proximo(pedido)
